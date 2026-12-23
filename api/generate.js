@@ -68,7 +68,8 @@ Profil Model: ${model}
 Background: ${bg}
 Karakter/Vibe: ${vibe}
 Tipe Video UGC: ${ugcType}
-Buat 5 scene berurutan (Hook, Problem, Introduce Product, Benefit, CTA) sesuai durasi ${duration}.`;
+Buat 5 scene berurutan (Hook, Problem, Introduce Product, Benefit, CTA) sesuai durasi ${duration}.
+Voice over harus muat diucapkan: maksimal 2 kata per detik durasi scene. Jangan mengarang klaim (bahan, penjualan, garansi, keawetan) yang tidak ada di deskripsi.`;
 
   try {
     let rawText = '';
