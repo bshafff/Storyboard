@@ -266,8 +266,12 @@
       lastPayload: null
     };
 
-    // Init Sheet Webhook
-    const savedWebhook = localStorage.getItem(STORAGE_WEBHOOK_KEY) || '';
+     // Init Sheet Webhook
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwX1NSPVD5nTlZYkayMHdClqjTmkSK2ReXPVdUhO98nuJ-FYP8wcyoWtqKNWuDhml_I/exec';
+    const savedWebhook = localStorage.getItem(STORAGE_WEBHOOK_KEY) || DEFAULT_SHEET_URL;
+    if (!localStorage.getItem(STORAGE_WEBHOOK_KEY) && DEFAULT_SHEET_URL.includes('/exec')) {
+      localStorage.setItem(STORAGE_WEBHOOK_KEY, DEFAULT_SHEET_URL);
+    }
     document.getElementById('sheetWebhookInput').value = savedWebhook;
     document.getElementById('toggleSheetCfgBtn').addEventListener('click', () => {
       document.getElementById('sheetCfgBox').classList.toggle('hidden');
@@ -277,6 +281,7 @@
       localStorage.setItem(STORAGE_WEBHOOK_KEY, val);
       document.getElementById('sheetStatus').textContent = val ? 'Tersimpan di browser.' : 'Dikosongkan.';
     });
+
 
     // History toggle & load
     document.getElementById('toggleHistoryBtn').addEventListener('click', () => {
