@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UGC Storyboard AI</title>
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    .chip-active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .loader { border-top-color: #fff; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-16">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-slate-950/90 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-bold text-white leading-tight">UGC Storyboard AI</h1>
+        <p class="text-[11px] text-slate-400">Multi-AI + JSON DNA + Google Sheets</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="toggleHistoryBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Riwayat</button>
+        <button id="toggleSheetCfgBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Sheet URL</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Sheet Config Box -->
+    <section id="sheetCfgBox" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+      <label class="block text-xs font-semibold text-emerald-300">Google Apps Script Web App URL</label>
+      <div class="flex gap-2">
+        <input id="sheetWebhookInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        <button id="saveSheetUrlBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Simpan</button>
+      </div>
+      <p id="sheetStatus" class="text-[11px] text-slate-400"></p>
+    </section>
+
+    <!-- History Section -->
+    <section id="historySection" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Riwayat di Google Sheets</h2>
+        <button id="refreshHistoryBtn" type="button" class="text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1 rounded-lg text-white">Muat Ulang</button>
+      </div>
+      <div id="historyList" class="space-y-2 text-xs text-slate-300">
+        <p class="text-slate-400">Klik "Muat Ulang" untuk mengambil data.</p>
+      </div>
+    </section>
+
+    <!-- FORM INPUT -->
+    <section id="formSection" class="space-y-4">
+
+      <!-- 1. Pilih AI Provider -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white">1. Pilih Engine AI</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="providerChips">
+          <button type="button" data-val="gemini" class="chip chip-active border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Gemini (Gratis)</button>
+          <button type="button" data-val="openrouter-deepseek" class="chip border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">DeepSeek (Free)</button>
+          <button type="button" data-val="openrouter-kimi" class="chip border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Kimi / Moonshot</button>
+          <button type="button" data-val="openrouter-auto" class="chip border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Auto Free Router</button>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
+          <input type="checkbox" id="manualMode" class="accent-blue-500 w-4 h-4 rounded" />
+          <span>Mode <b>Tanpa API Key</b> (buatkan prompt untuk di-copy ke AI web gratis)</span>
+        </label>
+      </div>
+
+      <!-- 2. Informasi Produk -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white">2. Informasi Produk</h2>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Foto Produk (Opsional)</label>
+          <input type="file" id="productImage" accept="image/*" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+          <img id="imagePreview" class="hidden mt-2 h-28 rounded-lg border border-slate-700 object-cover" alt="Preview" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Nama Produk *</label>
+          <input type="text" id="productName" placeholder="Contoh: Kemeja Pria Lengan Panjang Katun Signature" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Deskripsi / Keunggulan / Spesifikasi *</label>
+          <textarea id="productDesc" rows="4" placeholder="Paste deskripsi produk dari Shopee/TikTok Shop..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Durasi Video</label>
+            <select id="duration" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option value="10 detik">10 detik (5 scene)</option>
+              <option value="15 detik">15 detik (5-6 scene)</option>
+              <option value="30 detik">30 detik (6-8 scene)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Platform Tujuan</label>
+            <select id="platform" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option value="TikTok & Shopee Video (9:16)">TikTok / Shopee (9:16)</option>
+              <option value="Instagram Reels (9:16)">IG Reels (9:16)</option>
+              <option value="YouTube Shorts (9:16)">YT Shorts (9:16)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Pilih Gaya Kreatif -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+        <h2 class="text-sm font-semibold text-white">3. Pilih Gaya Kreatif</h2>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Profil Model</label>
+          <div class="flex flex-wrap gap-2" data-group="model">
+            <button type="button" data-val="Pria, 20-an, Asia/Indonesia" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Pria 20-an</button>
+            <button type="button" data-val="Wanita, 20-an, Asia/Indonesia" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Wanita 20-an</button>
+            <button type="button" data-val="Wanita (Berhijab), 20-an, Asia/Indonesia" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Wanita Berhijab</button>
+            <button type="button" data-val="Tanpa Model (Fokus Produk)" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Tanpa Model</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Background / Setting</label>
+          <div class="flex flex-wrap gap-2" data-group="bg">
+            <button type="button" data-val="Outdoor / Alam / Cafe estetik" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Outdoor / Cafe</button>
+            <button type="button" data-val="Kamar tidur estetik, hangat" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Kamar Estetik</button>
+            <button type="button" data-val="Meja kerja / Setup minimalis" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Meja Kerja</button>
+            <button type="button" data-val="Dapur modern, bersih" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Dapur Modern</button>
+            <button type="button" data-val="Studio polos (warna solid/pastel)" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Studio Polos</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Karakter / Vibe</label>
+          <div class="flex flex-wrap gap-2" data-group="vibe">
+            <button type="button" data-val="Premium, elegan, estetik" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Premium & Elegan</button>
+            <button type="button" data-val="Natural, relatable, santai (UGC Authentic)" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Natural / UGC</button>
+            <button type="button" data-val="Ceria, enerjik, antusias" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Ceria & Enerjik</button>
+            <button type="button" data-val="Profesional, meyakinkan, edukatif" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Profesional</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Tipe Video UGC</label>
+          <div class="flex flex-wrap gap-2" data-group="ugcType">
+            <button type="button" data-val="Unboxing & First Impression" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Unboxing</button>
+            <button type="button" data-val="Demonstrasi (Problem-Solution)" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Problem-Solution</button>
+            <button type="button" data-val="Review Jujur (Testimoni)" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Review Jujur</button>
+            <button type="button" data-val="Tutorial / Cara Penggunaan" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Tutorial</button>
+            <button type="button" data-val="Cinematic B-Roll Produk (Tanpa Wajah)" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Cinematic B-Roll</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="generateBtn" type="button" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-semibold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition">
+        <span id="btnText">Buat Storyboard & Prompt</span>
+        <span id="btnLoader" class="hidden loader w-4 h-4 border-2 border-white/30 rounded-full"></span>
+      </button>
+
+      <div id="errorBox" class="hidden bg-red-950/70 border border-red-800 text-red-200 text-xs rounded-xl p-3"></div>
+    </section>
+
+    <!-- HASIL OUTPUT -->
+    <section id="resultSection" class="hidden space-y-4">
+
+      <!-- Analisa AI -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+        <h2 class="text-sm font-semibold text-emerald-400">Hasil Analisa Produk</h2>
+        <div class="grid sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <p class="text-slate-400">Jenis Produk</p>
+            <p id="resProductType" class="text-white font-medium mt-0.5">-</p>
+          </div>
+          <div>
+            <p class="text-slate-400">Target Market</p>
+            <p id="resTargetMarket" class="text-slate-200 mt-0.5">-</p>
+          </div>
+        </div>
+        <div class="pt-1">
+          <p class="text-xs text-slate-400 mb-1">Masalah yang Diselesaikan & Kelebihan</p>
+          <ul id="resPainPoints" class="list-disc list-inside text-xs text-slate-200 space-y-1"></ul>
+        </div>
+      </div>
+
+      <!-- 2 Prompt Utama -->
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Prompt Gambar Storyboard</h3>
+              <p class="text-[11px] text-slate-400">Paste ke ChatGPT / Gemini Image</p>
+            </div>
+            <button type="button" onclick="copyEl('resImgPrompt', this)" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-white">Copy</button>
+          </div>
+          <pre id="resImgPrompt" class="text-xs text-slate-200 bg-slate-950 border border-slate-800 rounded-lg p-3 whitespace-pre-wrap font-sans flex-1"></pre>
+        </div>
+
+        <div class="bg-indigo-950/60 border border-indigo-500/40 rounded-xl p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Prompt Video Final</h3>
+              <p class="text-[11px] text-indigo-200/80">Paste ke Veo / Kling / Hailuo</p>
+            </div>
+            <button type="button" onclick="copyEl('resVidPrompt', this)" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1 rounded-lg text-white">Copy</button>
+          </div>
+          <pre id="resVidPrompt" class="text-xs text-indigo-50 bg-indigo-950/80 border border-indigo-500/30 rounded-lg p-3 whitespace-pre-wrap font-sans flex-1"></pre>
+        </div>
+      </div>
+
+      <!-- JSON DNA & Quick Patch -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-emerald-300">JSON DNA (Kontrol Struktur & Gaya)</h3>
+            <p class="text-[11px] text-slate-400">Bisa di-edit langsung atau di-patch tanpa ulang dari nol</p>
+          </div>
+          <button type="button" onclick="copyEl('resJsonDna', this)" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-white">Copy JSON</button>
+        </div>
+        <textarea id="resJsonDna" rows="8" class="w-full text-[11px] font-mono text-emerald-100 bg-slate-950 border border-slate-800 rounded-lg p-3 focus:outline-none focus:border-emerald-500"></textarea>
+        <div class="flex gap-2">
+          <input id="patchInput" type="text" placeholder="Contoh: ganti lighting jadi golden hour, pertahankan produk" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          <button id="patchBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg shrink-0">Patch JSON</button>
+        </div>
+      </div>
+
+      <!-- Detail Storyboard Timeline -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="bg-slate-800/70 px-4 py-2.5 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white">Detail Storyboard</h3>
+          <span id="resDurationBadge" class="text-[11px] text-blue-300 font-medium"></span>
+        </div>
+        <div id="resScenes" class="divide-y divide-slate-800"></div>
+      </div>
+
+      <!-- Aksi Bawah -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button id="saveSheetBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-3 rounded-xl">Simpan ke Sheet</button>
+        <button id="regenBtn" type="button" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-200 text-xs font-semibold py-3 rounded-xl">Buat Versi Lain</button>
+        <button id="newBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold py-3 rounded-xl">Storyboard Baru</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    const STORAGE_WEBHOOK_KEY = 'ugc_sheet_webhook_url';
+    const state = {
+      provider: 'gemini',
+      model: 'Pria, 20-an, Asia/Indonesia',
+      bg: 'Outdoor / Alam / Cafe estetik',
+      vibe: 'Premium, elegan, estetik',
+      ugcType: 'Unboxing & First Impression',
+      imageBase64: null,
+      imageMime: null,
+      lastResult: null,
+      lastPayload: null
+    };
+
+    // Init Sheet Webhook
+    const savedWebhook = localStorage.getItem(STORAGE_WEBHOOK_KEY) || '';
+    document.getElementById('sheetWebhookInput').value = savedWebhook;
+    document.getElementById('toggleSheetCfgBtn').addEventListener('click', () => {
+      document.getElementById('sheetCfgBox').classList.toggle('hidden');
+    });
+    document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
+      const val = document.getElementById('sheetWebhookInput').value.trim();
+      localStorage.setItem(STORAGE_WEBHOOK_KEY, val);
+      document.getElementById('sheetStatus').textContent = val ? 'Tersimpan di browser.' : 'Dikosongkan.';
+    });
+
+    // History toggle & load
+    document.getElementById('toggleHistoryBtn').addEventListener('click', () => {
+      const sec = document.getElementById('historySection');
+      sec.classList.toggle('hidden');
+      if (!sec.classList.contains('hidden')) loadHistory();
+    });
+    document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
+
+    async function loadHistory() {
+      const url = localStorage.getItem(STORAGE_WEBHOOK_KEY) || '';
+      const list = document.getElementById('historyList');
+      if (!url) {
+        list.innerHTML = '<p class="text-amber-300">Isi dulu Sheet URL di tombol "Sheet URL".</p>';
+        return;
+      }
+      list.innerHTML = '<p class="text-slate-400">Memuat riwayat...</p>';
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const rows = data.rows || [];
+        if (!rows.length) {
+          list.innerHTML = '<p class="text-slate-400">Belum ada data di sheet.</p>';
+          return;
+        }
+        list.innerHTML = rows.map((r, idx) => `
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-semibold text-white truncate">${r.product_name || '-'}</p>
+              <p class="text-[11px] text-slate-400">${r.duration || ''} • ${r.provider || ''} • ${r.ugc_type || ''}</p>
+            </div>
+            <button type="button" data-idx="${idx}" class="load-row-btn bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-[11px] shrink-0">Buka</button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.load-row-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = rows[Number(btn.dataset.idx)];
+            let dna = {};
+            let scenes = [];
+            try { dna = JSON.parse(r.json_dna || '{}'); } catch {}
+            try { scenes = JSON.parse(r.scenes_json || '[]'); } catch {}
+            renderResult({
+              analysis: { productType: r.product_name, targetMarket: r.platform, painPoints: [] },
+              imageStoryboardPrompt: r.image_prompt || '',
+              finalVideoPrompt: r.video_prompt || '',
+              imageDnaJson: dna,
+              scenes
+            }, {
+              provider: r.provider,
+              productName: r.product_name,
+              duration: r.duration,
+              platform: r.platform,
+              model: r.model,
+              bg: r.bg,
+              vibe: r.vibe,
+              ugcType: r.ugc_type
+            });
+            document.getElementById('historySection').classList.add('hidden');
+          });
+        });
+      } catch (err) {
+        list.innerHTML = `<p class="text-red-300">Gagal memuat: ${err.message}</p>`;
+      }
+    }
+
+    // Chips
+    document.querySelectorAll('#providerChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#providerChips .chip').forEach(b => b.classList.remove('chip-active'));
+        btn.classList.add('chip-active');
+        state.provider = btn.dataset.val;
+      });
+    });
+
+    document.querySelectorAll('[data-group]').forEach(group => {
+      const key = group.dataset.group;
+      group.querySelectorAll('.chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          group.querySelectorAll('.chip').forEach(b => b.classList.remove('chip-active'));
+          btn.classList.add('chip-active');
+          state[key] = btn.dataset.val;
+        });
+      });
+    });
+
+    // Image preview
+    document.getElementById('productImage').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const preview = document.getElementById('imagePreview');
+        preview.src = reader.result;
+        preview.classList.remove('hidden');
+        state.imageMime = file.type;
+        state.imageBase64 = reader.result.split(',')[1];
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function copyEl(id, btn) {
+      const el = document.getElementById(id);
+      const text = 'value' in el ? el.value : el.textContent;
+      navigator.clipboard.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = old, 1500);
+    }
+
+    function buildManualPrompt(p) {
+      return `Bertindaklah sebagai Creative Director video affiliate TikTok/Shopee.
+Analisa produk lalu buatkan:
+1. Jenis produk, Target Market, dan 5 kelebihan/masalah yang diselesaikan.
+2. JSON DNA (aspect_ratio 9:16, product_lock, model_identity, environment, camera, text_overlay_rules).
+3. Prompt Gambar AI (grid storyboard ${p.duration} + teks VO rapi).
+4. Prompt Video Final (siap paste ke Veo/Kling/Hailuo).
+5. Detail Storyboard per scene (Hook, Problem, Introduce Product, Benefit, CTA).
+
+DATA:
+- Produk: ${p.productName}
+- Deskripsi: ${p.productDesc}
+- Durasi: ${p.duration} | Platform: ${p.platform}
+- Model: ${p.model} | BG: ${p.bg} | Vibe: ${p.vibe} | Tipe: ${p.ugcType}`;
+    }
+
+    function renderResult(data, payload) {
+      state.lastResult = data;
+      state.lastPayload = payload;
+
+      document.getElementById('resProductType').textContent = data.analysis?.productType || payload.productName || '-';
+      document.getElementById('resTargetMarket').textContent = data.analysis?.targetMarket || '-';
+      document.getElementById('resPainPoints').innerHTML = (data.analysis?.painPoints || [])
+        .map(item => `<li>${item}</li>`).join('');
+      document.getElementById('resImgPrompt').textContent = data.imageStoryboardPrompt || '';
+      document.getElementById('resVidPrompt').textContent = data.finalVideoPrompt || '';
+      document.getElementById('resDurationBadge').textContent = payload.duration || '';
+      document.getElementById('resJsonDna').value = data.imageDnaJson
+        ? JSON.stringify(data.imageDnaJson, null, 2)
+        : '';
+
+      document.getElementById('resScenes').innerHTML = (data.scenes || []).map(s => `
+        <div class="p-4 space-y-2">
+          <span class="inline-block text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full">${s.time || ''} • ${s.label || ''}</span>
+          <p class="text-xs text-slate-200"><b class="text-slate-400">VISUAL:</b> ${s.visualAction || ''}</p>
+          ${s.onScreenText ? `<p class="text-xs text-amber-300"><b class="text-slate-400">TEKS LAYAR:</b> "${s.onScreenText}"</p>` : ''}
+          <div class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
+            <p class="text-[10px] font-semibold text-indigo-300 uppercase">Narasi / Voice Over</p>
+            <p class="text-xs italic text-white mt-0.5">"${s.voiceOver || ''}"</p>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('resultSection').classList.remove('hidden');
+      document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function runGenerate() {
+      const productName = document.getElementById('productName').value.trim();
+      const productDesc = document.getElementById('productDesc').value.trim();
+      const duration = document.getElementById('duration').value;
+      const platform = document.getElementById('platform').value;
+      const manualMode = document.getElementById('manualMode').checked;
+      const errorBox = document.getElementById('errorBox');
+      errorBox.classList.add('hidden');
+
+      if (!productName || !productDesc) {
+        errorBox.textContent = 'Nama Produk dan Deskripsi wajib diisi.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      const payload = {
+        mode: 'generate',
+        provider: state.provider,
+        productName,
+        productDesc,
+        duration,
+        platform,
+        model: state.model,
+        bg: state.bg,
+        vibe: state.vibe,
+        ugcType: state.ugcType,
+        imageBase64: state.imageBase64,
+        imageMime: state.imageMime
+      };
+
+      if (manualMode) {
+        const promptText = buildManualPrompt(payload);
+        renderResult({
+          analysis: { productType: productName, targetMarket: 'Mode Manual (Tanpa API Key)', painPoints: ['Copy prompt di kanan ke AI web gratis.'] },
+          imageStoryboardPrompt: promptText,
+          finalVideoPrompt: `Buat video iklan ${platform} durasi ${duration} untuk "${productName}", model ${state.model}, BG ${state.bg}, vibe ${state.vibe}, VO bahasa Indonesia.`,
+          imageDnaJson: { aspect_ratio: '9:16', product_lock: { name: productName }, environment: { setting: state.bg } },
+          scenes: []
+        }, payload);
+        return;
+      }
+
+      const btn = document.getElementById('generateBtn');
+      const btnText = document.getElementById('btnText');
+      const btnLoader = document.getElementById('btnLoader');
+      btn.disabled = true;
+      btnText.textContent = 'Menganalisa & Menyusun...';
+      btnLoader.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memproses AI.');
+        renderResult(data, payload);
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = 'Buat Storyboard & Prompt';
+        btnLoader.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('patchBtn').addEventListener('click', async () => {
+      const patchInstruction = document.getElementById('patchInput').value.trim();
+      const errorBox = document.getElementById('errorBox');
+      errorBox.classList.add('hidden');
+
+      let dnaToPatch;
+      try {
+        dnaToPatch = JSON.parse(document.getElementById('resJsonDna').value.trim() || '{}');
+      } catch {
+        errorBox.textContent = 'JSON DNA tidak valid.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+      if (!patchInstruction) {
+        errorBox.textContent = 'Isi instruksi patch dulu.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('patchBtn');
+      const old = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Patching...';
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'patch',
+            provider: state.provider,
+            existingDna: dnaToPatch,
+            patchInstruction,
+            duration: document.getElementById('duration').value,
+            platform: document.getElementById('platform').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal patch JSON.');
+        const merged = {
+          ...(state.lastResult || {}),
+          ...data,
+          imageDnaJson: data.imageDnaJson || dnaToPatch
+        };
+        renderResult(merged, state.lastPayload || { duration: document.getElementById('duration').value });
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+
+    document.getElementById('saveSheetBtn').addEventListener('click', async () => {
+      const url = localStorage.getItem(STORAGE_WEBHOOK_KEY) || '';
+      const errorBox = document.getElementById('errorBox');
+      errorBox.classList.add('hidden');
+      if (!url) {
+        document.getElementById('sheetCfgBox').classList.remove('hidden');
+        errorBox.textContent = 'Masukkan Google Apps Script Web App URL dulu.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('saveSheetBtn');
+      const old = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const body = {
+          ...(state.lastPayload || {}),
+          imageStoryboardPrompt: document.getElementById('resImgPrompt').textContent,
+          finalVideoPrompt: document.getElementById('resVidPrompt').textContent,
+          imageDnaJson: document.getElementById('resJsonDna').value,
+          scenes: state.lastResult?.scenes || []
+        };
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        btn.textContent = 'Tersimpan!';
+        setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 1500);
+      } catch (err) {
+        errorBox.textContent = 'Gagal simpan ke Sheet: ' + err.message;
+        errorBox.classList.remove('hidden');
+        btn.textContent = old;
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('generateBtn').addEventListener('click', runGenerate);
+    document.getElementById('regenBtn').addEventListener('click', runGenerate);
+    document.getElementById('newBtn').addEventListener('click', () => {
+      document.getElementById('resultSection').classList.add('hidden');
+      document.getElementById('productName').value = '';
+      document.getElementById('productDesc').value = '';
+      document.getElementById('imagePreview').classList.add('hidden');
+      state.imageBase64 = null;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
