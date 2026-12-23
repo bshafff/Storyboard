@@ -71,7 +71,8 @@ Judul besar di atas: "STORYBOARD – ${p.productName.toUpperCase()}", dengan lab
 Isi ${n} kotak berurutan, ${kol} kolom. Setiap kotak: gambar adegan, nomor di pojok kiri atas, waktu di pojok kanan atas, dan teks "VO:" di bawah gambar.
 Paling bawah: satu baris "CLOSING VO:" berisi ajakan singkat.
 Semua teks bahasa Indonesia, ejaan benar, mudah dibaca.
-Gaya gambar: kartun 2D, garis tepi tebal, warna cerah, kebun stroberi dalam greenhouse.
+Gaya gambar: kartun 2D, garis tepi tebal, warna cerah.
+${acuan(sc.map(s => s.visualAction).join(' '))}
 Karakter harus sama persis dengan gambar acuan terlampir di semua kotak (wajah, topi, warna baju): ${p.model}.
 
 ${kotak}`;
@@ -89,4 +90,57 @@ copyScene = (i, type, btn) => {
   const lama = btn.textContent;
   btn.textContent = 'Copied!';
   setTimeout(() => btn.textContent = lama, 1500);
+};
+
+// ===== Foto acuan latar & alat -> JSON (cukup dibaca sekali) =====
+const ACUAN_AWAL = {
+  latar: 'greenhouse bambu luas beratap plastik bening, tanaman stroberi di talang putih setinggi pinggang berkaki pipa putih dengan silang bambu, lantai terpal tenun hitam, perangkap lem kuning, kipas besar, udara berkabut pegunungan',
+  alat: [
+    { kata: 'lebah|sarang', bentuk: 'kotak sarang lebah kayu hijau di dudukan pada tiang bambu, dinaungi paranet hitam' },
+    { kata: 'brix|refraktometer|manis', bentuk: 'refraktometer digital saku putih, panel depan biru, lensa bulat di atas, layar kecil angka Brix' },
+    { kata: 'perangkap|kuning', bentuk: 'perangkap lem berupa lembaran persegi kuning pada tongkat' }
+  ]
+};
+const bacaAcuan = () => { try { return JSON.parse(localStorage.getItem('ugc_acuan')) || ACUAN_AWAL; } catch { return ACUAN_AWAL; } };
+function acuan(teks) {
+  const a = bacaAcuan(), t = (teks || '').toLowerCase();
+  const alat = (a.alat || []).filter(x => String(x.kata || '').toLowerCase().split('|').some(k => k && t.includes(k)));
+  return `Latar: ${a.latar}.${alat.length ? ' Alat: ' + alat.map(x => x.bentuk).join('; ') + '.' : ''}`;
+}
+
+const kecilkan = async file => {
+  const im = await createImageBitmap(file), s = Math.min(1, 768 / Math.max(im.width, im.height));
+  const c = document.createElement('canvas');
+  c.width = im.width * s; c.height = im.height * s;
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8).split(',')[1];
+};
+
+document.getElementById('karakterBox').insertAdjacentHTML('afterend', `<details id="acuanBox" class="hidden border border-slate-700 rounded-lg p-3 space-y-2 text-xs text-slate-300">
+<summary>Foto acuan latar dan alat</summary>
+<input id="acuanFoto" type="file" accept="image/*" multiple class="block w-full">
+<button id="acuanBtn" type="button" class="bg-emerald-600 text-white rounded-lg px-3 py-2">Baca foto jadi JSON (maks 4)</button>
+<p id="acuanInfo"></p>
+<textarea id="acuanJson" rows="10" aria-label="JSON latar dan alat" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-white"></textarea>
+<button id="acuanSimpan" type="button" class="bg-slate-800 text-white rounded-lg px-3 py-2">Simpan perubahan JSON</button></details>`);
+const $a = id => document.getElementById(id);
+const info = t => $a('acuanInfo').textContent = t;
+const tulis = () => $a('acuanJson').value = JSON.stringify(bacaAcuan(), null, 2);
+tulis();
+document.querySelectorAll('[data-group="jenis"] .chip').forEach(b => b.addEventListener('click', () => $a('acuanBox').classList.toggle('hidden', b.dataset.val !== 'kartun')));
+$a('acuanSimpan').onclick = () => {
+  try { localStorage.setItem('ugc_acuan', JSON.stringify(JSON.parse($a('acuanJson').value))); info('JSON tersimpan.'); }
+  catch { info('JSON belum valid, cek koma dan tanda kutip.'); }
+};
+$a('acuanBtn').onclick = async () => {
+  const files = [...$a('acuanFoto').files].slice(0, 4);
+  if (!files.length) return info('Pilih foto dulu.');
+  info('Membaca foto...');
+  try {
+    const images = await Promise.all(files.map(kecilkan));
+    const r = await fetch('/api/generate', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ mode: 'vision', images }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gagal membaca foto.');
+    localStorage.setItem('ugc_acuan', JSON.stringify(d)); tulis(); info('Selesai. Cek hasilnya, edit kalau ada yang salah.');
+  } catch (e) { info(e.message); }
 };
