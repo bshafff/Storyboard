@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ugc-storyboard-v260';
+const CACHE_NAME = 'ugc-storyboard-v270';
 const STATIC_ASSETS = ['./', './index.html', './karakter.js', './manifest.json', './version.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
