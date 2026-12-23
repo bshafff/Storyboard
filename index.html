@@ -508,20 +508,28 @@ DATA:
       btn.disabled = true;
       btnText.textContent = 'Menganalisa & Menyusun...';
       btnLoader.classList.remove('hidden');
+      const start = Date.now();
+      const timer = setInterval(() => {
+        btnText.textContent = `Menyusun... ${Math.round((Date.now() - start) / 1000)} dtk (maks 60)`;
+      }, 1000);
 
       try {
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: apiHeaders(),
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(60000)
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Gagal memproses AI.');
         renderResult(data, payload);
       } catch (err) {
-        errorBox.textContent = err.message;
+        errorBox.textContent = err.name === 'TimeoutError'
+          ? 'Lebih dari 60 detik, dibatalkan. Coba lagi atau pakai Gemini.'
+          : err.message;
         errorBox.classList.remove('hidden');
       } finally {
+        clearInterval(timer);
         btn.disabled = false;
         btnText.textContent = 'Buat Storyboard & Prompt';
         btnLoader.classList.add('hidden');
