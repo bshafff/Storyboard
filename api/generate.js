@@ -1,0 +1,130 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const {
+    mode = 'generate',
+    existingDna = null,
+    patchInstruction = '',
+    provider = 'gemini',
+    productName,
+    productDesc,
+    duration = '10 detik',
+    platform = 'TikTok & Shopee Video (9:16)',
+    model,
+    bg,
+    vibe,
+    ugcType,
+    imageBase64,
+    imageMime
+  } = req.body || {};
+
+  const systemInstruction = `Kamu adalah Creative Director video affiliate profesional.
+Balas HANYA dalam JSON valid (tanpa markdown code block) dengan struktur tepat:
+{
+  "analysis": {
+    "productType": "string",
+    "targetMarket": "string",
+    "painPoints": ["string", "string", "string", "string", "string"]
+  },
+  "imageDnaJson": {
+    "aspect_ratio": "9:16",
+    "grid_layout": "storyboard_panels",
+    "product_lock": { "name": "string", "preserve_packaging_and_cut": true, "notes": "string" },
+    "model_identity": { "profile": "string", "expression_style": "string", "keep_consistent": true },
+    "environment": { "setting": "string", "lighting": "string", "palette": ["string", "string"] },
+    "camera": { "lens": "string", "framing": "string", "motion": "string" },
+    "text_overlay_rules": { "language": "id", "placement": "clean_safe_zone", "style": "bold_readable" }
+  },
+  "imageStoryboardPrompt": "Prompt ringkas bahasa Indonesia untuk generate grid storyboard ${duration}",
+  "finalVideoPrompt": "Prompt siap paste ke AI Video (Veo/Kling/Hailuo) lengkap dengan VO bahasa Indonesia",
+  "scenes": [
+    {
+      "time": "0-2s",
+      "label": "Hook",
+      "visualAction": "string",
+      "onScreenText": "string",
+      "voiceOver": "string"
+    }
+  ]
+}`;
+
+  const userPrompt =
+    mode === 'patch' && existingDna
+      ? `Patch JSON DNA berikut sesuai instruksi: "${patchInstruction}".
+Pertahankan product_lock dan struktur JSON.
+EXISTING_DNA: ${JSON.stringify(existingDna)}
+Update juga imageStoryboardPrompt dan finalVideoPrompt jika relevan.`
+      : `Produk: ${productName}
+Deskripsi: ${productDesc}
+Durasi: ${duration}
+Platform: ${platform}
+Profil Model: ${model}
+Background: ${bg}
+Karakter/Vibe: ${vibe}
+Tipe Video UGC: ${ugcType}
+Buat 5 scene berurutan (Hook, Problem, Introduce Product, Benefit, CTA) sesuai durasi ${duration}.`;
+
+  try {
+    let rawText = '';
+
+    if (provider === 'gemini') {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) throw new Error('GEMINI_API_KEY belum diset di Environment Variables Vercel.');
+
+      const parts = [{ text: `${systemInstruction}\n\n${userPrompt}` }];
+      if (imageBase64 && imageMime && mode !== 'patch') {
+        parts.push({ inlineData: { mimeType: imageMime, data: imageBase64 } });
+      }
+
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        }
+      );
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error?.message || 'Error dari Gemini API');
+      rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else {
+      const apiKey = process.env.OPENROUTER_API_KEY;
+      if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset di Environment Variables Vercel.');
+
+      const modelMap = {
+        'openrouter-deepseek': 'deepseek/deepseek-r1:free',
+        'openrouter-kimi': 'moonshotai/kimi-k2:free',
+        'openrouter-auto': 'openrouter/free'
+      };
+
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: modelMap[provider] || 'openrouter/free',
+          messages: [
+            { role: 'system', content: systemInstruction },
+            { role: 'user', content: userPrompt }
+          ]
+        })
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error?.message || 'Error dari OpenRouter API');
+      rawText = data.choices?.[0]?.message?.content || '';
+    }
+
+    const cleaned = rawText.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return res.status(200).json(parsed);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+}
