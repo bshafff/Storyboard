@@ -82,18 +82,23 @@ Buat 5 scene berurutan (Hook, Problem, Introduce Product, Benefit, CTA) sesuai d
         parts.push({ inlineData: { mimeType: imageMime, data: imageBase64 } });
       }
 
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        }
-      );
-      const data = await r.json();
+      // Kalau model penuh (429/500/503), coba model cadangan
+      let r, data;
+      for (const gm of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']) {
+        r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          }
+        );
+        data = await r.json();
+        if (![429, 500, 503].includes(r.status)) break;
+      }
       if (!r.ok) throw new Error(data.error?.message || 'Error dari Gemini API');
       rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     } else {
