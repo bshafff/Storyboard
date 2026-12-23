@@ -72,23 +72,31 @@
         </label>
       </div>
 
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white">Jenis Video</h2>
+        <div class="flex gap-2" data-group="jenis">
+          <button type="button" data-val="produk" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Jualan Produk</button><button type="button" data-val="kartun" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Kartun Farm</button>
+        </div>
+        <div id="karakterBox" class="hidden space-y-2"></div>
+      </div>
+
       <!-- 2. Informasi Produk -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-        <h2 class="text-sm font-semibold text-white">2. Informasi Produk</h2>
+        <h2 class="text-sm font-semibold text-white">2. Isi Video</h2>
 
-        <div>
+        <div class="produk-only">
           <label class="block text-xs text-slate-300 mb-1">Foto Produk (Opsional, hanya dibaca Gemini)</label>
           <input type="file" id="productImage" accept="image/*" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
           <img id="imagePreview" class="hidden mt-2 h-28 rounded-lg border border-slate-700 object-cover" alt="Preview" />
         </div>
 
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Nama Produk *</label>
+          <label id="nameLabel" class="block text-xs text-slate-300 mb-1">Nama Produk *</label>
           <input type="text" id="productName" placeholder="Contoh: Kemeja Pria Lengan Panjang Katun Signature" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
         </div>
 
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Deskripsi / Keunggulan / Spesifikasi *</label>
+          <label id="descLabel" class="block text-xs text-slate-300 mb-1">Deskripsi / Keunggulan / Spesifikasi *</label>
           <textarea id="productDesc" rows="4" placeholder="Paste deskripsi produk dari Shopee/TikTok Shop..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"></textarea>
         </div>
 
@@ -113,7 +121,7 @@
       </div>
 
       <!-- 3. Pilih Gaya Kreatif -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+      <div class="produk-only bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
         <h2 class="text-sm font-semibold text-white">3. Pilih Gaya Kreatif</h2>
 
         <div>
@@ -262,6 +270,8 @@
       bg: 'Outdoor / Alam / Cafe estetik',
       vibe: 'Premium, elegan, estetik',
       ugcType: 'Unboxing & First Impression',
+      jenis: 'produk',
+      karakter: 'Grower GH: topi caping, celemek hijau, memegang daun',
       imageBase64: null,
       imageMime: null,
       lastResult: null,
@@ -377,6 +387,16 @@
       });
     });
 
+    document.querySelectorAll('[data-group="jenis"] .chip').forEach(b => b.addEventListener('click', () => {
+      const kartun = b.dataset.val === 'kartun';
+      document.querySelectorAll('.produk-only').forEach(el => el.classList.toggle('hidden', kartun));
+      document.getElementById('karakterBox').classList.toggle('hidden', !kartun);
+      document.getElementById('nameLabel').textContent = kartun ? 'Tema Video *' : 'Nama Produk *';
+      document.getElementById('descLabel').textContent = kartun ? 'Cerita / poin / alur scene yang dimau *' : 'Deskripsi / Keunggulan / Spesifikasi *';
+      document.getElementById('productName').placeholder = kartun ? 'Contoh: Kenali tungau cyclamen' : 'Contoh: Kemeja Pria Katun';
+      document.getElementById('productDesc').placeholder = kartun ? 'Contoh: scene 1 daun keriting, scene 2 cek pakai lup, scene 3 lapor ke tim' : 'Paste deskripsi produk...';
+    }));
+
     // Image preview (dikecilkan ke maks 1024 px)
     document.getElementById('productImage').addEventListener('change', async (e) => {
       const file = e.target.files[0];
@@ -417,10 +437,23 @@
       const p = state.lastPayload || {};
       let dna = '';
       try { dna = JSON.stringify(JSON.parse(document.getElementById('resJsonDna').value)); } catch {}
-      const all = `Buat SATU gambar berisi grid 3 kolom x 2 baris. Tiap kotak berasio 9:16, dipisah garis putih lurus. Isi ${scenes.length} kotak sesuai urutan adegan, sisanya putih polos. Tanpa teks, ikon, atau nomor.
+      const all = `Buat SATU gambar berisi grid 3 kolom x ${Math.ceil(scenes.length / 3)} baris. Tiap kotak berasio 9:16, dipisah garis putih lurus. Isi ${scenes.length} kotak sesuai urutan adegan, sisanya putih polos. Tanpa teks, ikon, atau nomor.
 Produk: ${p.productName || ''}. Bentuk, warna, dan detail harus sama persis dengan foto produk terlampir. Orang yang sama di semua kotak.
 ${scenes.map((x, n) => `Kotak ${n + 1}: ${x.visualAction || ''}`).join('\n')}
 Gaya: ${dna}`;
+      if (p.ugcType === 'Kartun Farm') {
+        const gaya = `Gaya motion graphic kartun 2D: karakter stickman kepala bulat, garis tepi tebal gelap, warna datar, latar low-poly. Karakter (${p.model}) harus sama persis di semua gambar. Tanpa teks.`;
+        const kartun = type === 'video'
+          ? `Gerakkan gambar terlampir, video vertikal 9:16, gaya kartun tetap. Gerakan: ${s.visualAction || ''}. Tanpa teks dan tanpa suara orang bicara.`
+          : type === 'foto'
+            ? `Buat SATU gambar vertikal 9:16 sesuai karakter pada gambar terlampir. Adegan: ${s.visualAction || ''}\n${gaya}`
+            : `Buat SATU gambar berisi grid 3 kolom x ${Math.ceil(scenes.length / 3)} baris, tiap kotak 9:16, garis pemisah putih.\n${scenes.map((x, n) => `Kotak ${n + 1}: ${x.visualAction || ''}`).join('\n')}\n${gaya}`;
+        navigator.clipboard.writeText(kartun);
+        const label = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = label, 1500);
+        return;
+      }
       const text = type === 'semua' ? all : type === 'foto'
         ? `Buat SATU foto vertikal 9:16 (bukan kolase atau poster), tanpa teks, ikon, atau nomor.
 Produk: ${p.productName || ''}. Bentuk, warna, dan detail harus sama persis dengan foto produk terlampir.
@@ -470,6 +503,7 @@ DATA:
 
       document.getElementById('resScenes').innerHTML = (data.scenes || []).map((s, i) => `
         <div class="p-4 space-y-2">
+          ${payload.chars ? panelScene(s, payload) : ''}
           <span class="inline-block text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full">${esc(s.time || '')} • ${esc(s.label || '')}</span>
           <p class="text-xs text-slate-200"><b class="text-slate-400">VISUAL:</b> ${esc(s.visualAction || '')}</p>
           ${s.onScreenText ? `<p class="text-xs text-amber-300"><b class="text-slate-400">TEKS LAYAR:</b> "${esc(s.onScreenText)}"</p>` : ''}
@@ -483,6 +517,7 @@ DATA:
           </div>
         </div>
       `).join('');
+      if (payload.chars) document.getElementById('resScenes').insertAdjacentHTML('afterbegin', '<button type="button" onclick="simpanAcuan()" class="m-4 text-xs bg-slate-800 px-3 py-2 rounded-lg">Simpan gambar karakter (lampirkan ke AI)</button>');
 
       document.getElementById('resultSection').classList.remove('hidden');
       document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
@@ -517,6 +552,24 @@ DATA:
         imageBase64: state.imageBase64,
         imageMime: state.imageMime
       };
+      if (state.jenis === 'kartun') {
+        Object.assign(payload, {
+          chars: [...dipilih],
+          model: state.karakter,
+          bg: 'Kebun stroberi dalam greenhouse di pegunungan',
+          vibe: 'Ceria, edukatif',
+          ugcType: 'Kartun Farm',
+          imageBase64: null,
+          imageMime: null
+        });
+      }
+
+      if (manualMode && state.jenis === 'kartun') {
+        const scenes = sceneManual(payload);
+        const prompt = `Buat video motion graphic kartun edukasi kebun stroberi, ${duration}, 9:16.\nTema: ${productName}\nKarakter: ${payload.model}\nLatar: ${payload.bg}\n${scenes.map((s, n) => `Scene ${n + 1}: ${s.visualAction}`).join('\n')}\nVoice over bahasa Indonesia santai.`;
+        renderResult({ analysis: { productType: productName, targetMarket: 'Mode Manual', painPoints: [] }, imageStoryboardPrompt: `Gunakan karakter pada gambar terlampir, jangan diubah. Grid storyboard kartun 2D, tiap kotak 9:16.\n${scenes.map((s, n) => `Kotak ${n + 1}: ${s.visualAction}`).join('\n')}`, finalVideoPrompt: prompt, imageDnaJson: { aspect_ratio: '9:16', characters: payload.model }, scenes }, payload);
+        return;
+      }
 
       if (manualMode) {
         const promptText = buildManualPrompt(payload);
@@ -674,7 +727,7 @@ DATA:
 
     try {
       const last = JSON.parse(localStorage.getItem('ugc_last'));
-      if (last) renderResult(last.data, last.payload);
+      if (last) addEventListener('DOMContentLoaded', () => renderResult(last.data, last.payload));
     } catch {}
 
     // Auto update: versi di version.json beda -> buang cache lalu muat ulang
@@ -695,5 +748,6 @@ DATA:
     checkVersion();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   </script>
+  <script src="karakter.js"></script>
 </body>
 </html>
