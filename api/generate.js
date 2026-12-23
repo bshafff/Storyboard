@@ -59,7 +59,7 @@ Tema: ${productName}
 Cerita/poin/alur dari pembuat (ikuti jika ada urutan scene): ${productDesc}
 Karakter utama: ${model}
 Latar: ${bg}
-Durasi: ${duration}. Label scene: Hook, isi, penutup. Tiap scene wajib punya field tambahan "cast": array berisi huruf karakter yang tampil (A=Grower GH, B=Ahli Hama, C=QC Buah, D=Fertigasi, E=Kru Packing, F=Maskot Stroberi), hanya dari karakter utama di atas.
+Durasi: ${duration}. Label scene: Hook, isi, penutup. Jumlah scene tepat ${parseInt(duration) >= 30 ? 8 : parseInt(duration) >= 15 ? 6 : 5}. voiceOver tiap scene maksimal 8 kata. Tiap scene wajib punya field tambahan "cast": array berisi huruf karakter yang tampil (A=Grower GH, B=Ahli Hama, C=QC Buah, D=Fertigasi, E=Kru Packing, F=Maskot Stroberi), hanya dari karakter utama di atas.
 visualAction berisi aksi karakter dan latar. Voice over bahasa Indonesia santai, maksimal 2 kata per detik. Jangan mengarang dosis, bahan aktif, atau fakta teknis yang tidak ada di cerita.`;
 
   const userPrompt =
