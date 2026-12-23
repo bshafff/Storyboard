@@ -22,9 +22,10 @@
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
       <div>
         <h1 class="text-base font-bold text-white leading-tight">UGC Storyboard AI</h1>
-        <p class="text-[11px] text-slate-400">Multi-AI + Code Anim &gt;60s + Safe Zone 9:16 + Sheets</p>
+        <p class="text-[11px] text-slate-400">Multi-AI + Code Anim &gt;60s + Safe Zone 9:16 + Splitter</p>
       </div>
       <div class="flex items-center gap-2">
+        <button id="toggleSplitterBtn" type="button" class="text-xs bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 px-3 py-1.5 rounded-lg text-indigo-100">Pecah Panel</button>
         <button id="toggleHistoryBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Riwayat</button>
         <button id="toggleSheetCfgBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Setelan</button>
       </div>
@@ -32,6 +33,73 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Panel Splitter Tool -->
+    <section id="splitterSection" class="hidden bg-slate-900 border border-indigo-500/40 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Pecah Gambar Storyboard → Panel Satuan</h2>
+          <p class="text-[11px] text-slate-400">Upload grid storyboard (1×5, 1×6, 1×7, 2×3, dll.), atur trim judul/VO, lalu unduh per panel.</p>
+        </div>
+        <button id="closeSplitterBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1">Tutup</button>
+      </div>
+
+      <input type="file" id="splitFileInput" accept="image/*" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500" />
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Jumlah Kolom</label>
+          <input id="splitCols" type="number" min="1" max="12" value="5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Jumlah Baris</label>
+          <input id="splitRows" type="number" min="1" max="6" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Potong Atas (%)</label>
+          <input id="splitTrimTop" type="number" min="0" max="45" value="22" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Potong Bawah (%)</label>
+          <input id="splitTrimBottom" type="number" min="0" max="45" value="26" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Margin Kiri (%)</label>
+          <input id="splitTrimLeft" type="number" min="0" max="20" value="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Margin Kanan (%)</label>
+          <input id="splitTrimRight" type="number" min="0" max="20" value="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Potong Garis/Panel (%)</label>
+          <input id="splitGap" type="number" min="0" max="15" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div class="flex items-end">
+          <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pb-2">
+            <input id="splitFit916" type="checkbox" checked class="accent-indigo-500 w-4 h-4 rounded" />
+            <span>Pad ke 9:16</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="runSplitBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Pecah Sekarang</button>
+        <button id="downloadAllPanelsBtn" type="button" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Download Semua Panel</button>
+        <button type="button" onclick="presetSplit(5,1)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">5 Panel (1×5)</button>
+        <button type="button" onclick="presetSplit(6,1)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">6 Panel (1×6)</button>
+        <button type="button" onclick="presetSplit(7,1)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">7 Panel (1×7)</button>
+        <button type="button" onclick="presetSplit(3,2)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">Grid 3×2</button>
+      </div>
+
+      <div id="splitPreviewBox" class="hidden space-y-2">
+        <p id="splitStatus" class="text-[11px] text-emerald-300"></p>
+        <div id="splitResults" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2"></div>
+      </div>
+    </section>
 
     <!-- Sheet & Skill Config Box -->
     <section id="sheetCfgBox" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
@@ -313,6 +381,130 @@
       lastResult: null,
       lastPayload: null
     };
+
+    // === PANEL SPLITTER LOGIC ===
+    let splitSourceImg = null;
+    let splitDataUrls = [];
+
+    document.getElementById('toggleSplitterBtn').addEventListener('click', () => {
+      document.getElementById('splitterSection').classList.toggle('hidden');
+    });
+    document.getElementById('closeSplitterBtn').addEventListener('click', () => {
+      document.getElementById('splitterSection').classList.add('hidden');
+    });
+
+    function presetSplit(cols, rows) {
+      document.getElementById('splitCols').value = cols;
+      document.getElementById('splitRows').value = rows;
+      if (splitSourceImg) runSplitPanels();
+    }
+
+    document.getElementById('splitFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          splitSourceImg = img;
+          runSplitPanels();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function runSplitPanels() {
+      const status = document.getElementById('splitStatus');
+      const box = document.getElementById('splitPreviewBox');
+      const results = document.getElementById('splitResults');
+      const dlAll = document.getElementById('downloadAllPanelsBtn');
+
+      if (!splitSourceImg) {
+        box.classList.remove('hidden');
+        status.textContent = 'Upload gambar storyboard terlebih dahulu.';
+        return;
+      }
+
+      const cols = Math.max(1, parseInt(document.getElementById('splitCols').value, 10) || 1);
+      const rows = Math.max(1, parseInt(document.getElementById('splitRows').value, 10) || 1);
+      const trimTop = Math.min(45, Math.max(0, parseFloat(document.getElementById('splitTrimTop').value) || 0)) / 100;
+      const trimBottom = Math.min(45, Math.max(0, parseFloat(document.getElementById('splitTrimBottom').value) || 0)) / 100;
+      const trimLeft = Math.min(20, Math.max(0, parseFloat(document.getElementById('splitTrimLeft').value) || 0)) / 100;
+      const trimRight = Math.min(20, Math.max(0, parseFloat(document.getElementById('splitTrimRight').value) || 0)) / 100;
+      const gap = Math.min(15, Math.max(0, parseFloat(document.getElementById('splitGap').value) || 0)) / 100;
+      const fit916 = document.getElementById('splitFit916').checked;
+
+      const W = splitSourceImg.width;
+      const H = splitSourceImg.height;
+      const areaX = W * trimLeft;
+      const areaY = H * trimTop;
+      const areaW = Math.max(1, W * (1 - trimLeft - trimRight));
+      const areaH = Math.max(1, H * (1 - trimTop - trimBottom));
+      const cellW = areaW / cols;
+      const cellH = areaH / rows;
+
+      splitDataUrls = [];
+      results.innerHTML = '';
+
+      let idx = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          idx++;
+          const sx = areaX + c * cellW + cellW * gap;
+          const sy = areaY + r * cellH + cellH * gap;
+          const sw = Math.max(1, cellW * (1 - gap * 2));
+          const sh = Math.max(1, cellH * (1 - gap * 2));
+
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+
+          if (fit916) {
+            canvas.width = 720;
+            canvas.height = 1280;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const scale = Math.min(canvas.width / sw, canvas.height / sh);
+            const dw = sw * scale;
+            const dh = sh * scale;
+            ctx.drawImage(splitSourceImg, sx, sy, sw, sh, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+          } else {
+            canvas.width = Math.round(sw);
+            canvas.height = Math.round(sh);
+            ctx.drawImage(splitSourceImg, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          }
+
+          const url = canvas.toDataURL('image/png');
+          splitDataUrls.push({ name: `panel-${String(idx).padStart(2, '0')}.png`, url });
+
+          const card = document.createElement('div');
+          card.className = 'bg-slate-950 border border-slate-800 rounded-lg p-1.5 flex flex-col gap-1.5';
+          card.innerHTML = `
+            <img src="${url}" alt="Panel ${idx}" class="w-full rounded border border-slate-800 object-cover" />
+            <a href="${url}" download="panel-${String(idx).padStart(2, '0')}.png" class="text-center text-[11px] bg-slate-800 hover:bg-slate-700 text-white py-1 rounded">Unduh #${idx}</a>
+          `;
+          results.appendChild(card);
+        }
+      }
+
+      box.classList.remove('hidden');
+      dlAll.classList.remove('hidden');
+      status.textContent = `Berhasil dipecah jadi ${splitDataUrls.length} panel (${cols}×${rows}).`;
+    }
+
+    document.getElementById('runSplitBtn').addEventListener('click', runSplitPanels);
+    document.getElementById('downloadAllPanelsBtn').addEventListener('click', () => {
+      splitDataUrls.forEach((item, i) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = item.url;
+          a.download = item.name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }, i * 250);
+      });
+    });
 
     function syncStylePresetByJenis(jenis, preferredValue = '') {
       const select = document.getElementById('stylePreset');
