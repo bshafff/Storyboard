@@ -236,6 +236,7 @@
           <h3 class="text-sm font-semibold text-white">Detail Storyboard</h3>
           <span id="resDurationBadge" class="text-[11px] text-blue-300 font-medium"></span>
         </div>
+        <button type="button" onclick="copyScene(-1, 'semua', this)" class="m-4 text-xs bg-emerald-600 text-white font-semibold px-3 py-2 rounded-lg">Copy prompt foto SEMUA scene (1 gambar)</button>
         <div id="resScenes" class="divide-y divide-slate-800"></div>
       </div>
 
@@ -411,11 +412,16 @@
     }
 
     function copyScene(i, type, btn) {
-      const s = state.lastResult.scenes[i];
+      const scenes = state.lastResult?.scenes || [];
+      const s = scenes[i] || {};
       const p = state.lastPayload || {};
       let dna = '';
       try { dna = JSON.stringify(JSON.parse(document.getElementById('resJsonDna').value)); } catch {}
-      const text = type === 'foto'
+      const all = `Buat SATU gambar berisi grid 3 kolom x 2 baris. Tiap kotak berasio 9:16, dipisah garis putih lurus. Isi ${scenes.length} kotak sesuai urutan adegan, sisanya putih polos. Tanpa teks, ikon, atau nomor.
+Produk: ${p.productName || ''}. Bentuk, warna, dan detail harus sama persis dengan foto produk terlampir. Orang yang sama di semua kotak.
+${scenes.map((x, n) => `Kotak ${n + 1}: ${x.visualAction || ''}`).join('\n')}
+Gaya: ${dna}`;
+      const text = type === 'semua' ? all : type === 'foto'
         ? `Buat SATU foto vertikal 9:16 (bukan kolase atau poster), tanpa teks, ikon, atau nomor.
 Produk: ${p.productName || ''}. Bentuk, warna, dan detail harus sama persis dengan foto produk terlampir.
 Adegan: ${s.visualAction || ''}
