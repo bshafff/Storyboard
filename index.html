@@ -442,7 +442,7 @@ Produk: ${p.productName || ''}. Bentuk, warna, dan detail harus sama persis deng
 ${scenes.map((x, n) => `Kotak ${n + 1}: ${x.visualAction || ''}`).join('\n')}
 Gaya: ${dna}`;
       if (p.ugcType === 'Kartun Farm') {
-        const gaya = `Gaya motion graphic kartun 2D: karakter stickman kepala bulat, garis tepi tebal gelap, warna datar, latar low-poly. Karakter (${p.model}) harus sama persis di semua gambar. Tanpa teks.`;
+        const gaya = `Gaya motion graphic kartun 2D: karakter stickman kepala bulat, garis tepi tebal gelap, warna datar, ${acuan(s.visualAction)} Karakter (${p.model}) harus sama persis di semua gambar. Tanpa teks.`;
         const kartun = type === 'video'
           ? `Gerakkan gambar terlampir, video vertikal 9:16, gaya kartun tetap. Gerakan: ${s.visualAction || ''}. Tanpa teks dan tanpa suara orang bicara.`
           : type === 'foto'
@@ -556,7 +556,7 @@ DATA:
         Object.assign(payload, {
           chars: [...dipilih],
           model: state.karakter,
-          bg: 'Kebun stroberi dalam greenhouse di pegunungan',
+          bg: bacaAcuan().latar,
           vibe: 'Ceria, edukatif',
           ugcType: 'Kartun Farm',
           imageBase64: null,
