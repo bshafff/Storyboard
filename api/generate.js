@@ -3,6 +3,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  if (!process.env.APP_PIN || req.headers['x-pin'] !== process.env.APP_PIN) {
+    return res.status(401).json({ error: 'PIN salah atau APP_PIN belum diset di Vercel.' });
+  }
+
   const {
     mode = 'generate',
     existingDna = null,
@@ -79,7 +83,7 @@ Buat 5 scene berurutan (Hook, Problem, Introduce Product, Benefit, CTA) sesuai d
       }
 
       const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -97,8 +101,6 @@ Buat 5 scene berurutan (Hook, Problem, Introduce Product, Benefit, CTA) sesuai d
       if (!apiKey) throw new Error('OPENROUTER_API_KEY belum diset di Environment Variables Vercel.');
 
       const modelMap = {
-        'openrouter-deepseek': 'deepseek/deepseek-r1:free',
-        'openrouter-kimi': 'moonshotai/kimi-k2:free',
         'openrouter-auto': 'openrouter/free'
       };
 

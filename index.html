@@ -6,6 +6,7 @@
   <title>UGC Storyboard AI</title>
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; }
@@ -25,7 +26,7 @@
       </div>
       <div class="flex items-center gap-2">
         <button id="toggleHistoryBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Riwayat</button>
-        <button id="toggleSheetCfgBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Sheet URL</button>
+        <button id="toggleSheetCfgBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Setelan</button>
       </div>
     </div>
   </header>
@@ -39,6 +40,8 @@
         <input id="sheetWebhookInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
         <button id="saveSheetUrlBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Simpan</button>
       </div>
+      <label class="block text-xs font-semibold text-emerald-300 pt-1">PIN Aplikasi</label>
+      <input id="pinInput" type="password" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
       <p id="sheetStatus" class="text-[11px] text-slate-400"></p>
     </section>
 
@@ -59,10 +62,8 @@
       <!-- 1. Pilih AI Provider -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
         <h2 class="text-sm font-semibold text-white">1. Pilih Engine AI</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="providerChips">
+        <div class="grid grid-cols-2 gap-2" id="providerChips">
           <button type="button" data-val="gemini" class="chip chip-active border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Gemini (Gratis)</button>
-          <button type="button" data-val="openrouter-deepseek" class="chip border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">DeepSeek (Free)</button>
-          <button type="button" data-val="openrouter-kimi" class="chip border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Kimi / Moonshot</button>
           <button type="button" data-val="openrouter-auto" class="chip border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Auto Free Router</button>
         </div>
         <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
@@ -76,7 +77,7 @@
         <h2 class="text-sm font-semibold text-white">2. Informasi Produk</h2>
 
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Foto Produk (Opsional)</label>
+          <label class="block text-xs text-slate-300 mb-1">Foto Produk (Opsional, hanya dibaca Gemini)</label>
           <input type="file" id="productImage" accept="image/*" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
           <img id="imagePreview" class="hidden mt-2 h-28 rounded-lg border border-slate-700 object-cover" alt="Preview" />
         </div>
@@ -279,9 +280,15 @@
     document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
       const val = document.getElementById('sheetWebhookInput').value.trim();
       localStorage.setItem(STORAGE_WEBHOOK_KEY, val);
+      localStorage.setItem('ugc_pin', document.getElementById('pinInput').value.trim());
       document.getElementById('sheetStatus').textContent = val ? 'Tersimpan di browser.' : 'Dikosongkan.';
     });
 
+
+    const getPin = () => localStorage.getItem('ugc_pin') || '';
+    const apiHeaders = () => ({ 'Content-Type': 'application/json', 'x-pin': getPin() });
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    document.getElementById('pinInput').value = getPin();
 
     // History toggle & load
     document.getElementById('toggleHistoryBtn').addEventListener('click', () => {
@@ -295,13 +302,14 @@
       const url = localStorage.getItem(STORAGE_WEBHOOK_KEY) || '';
       const list = document.getElementById('historyList');
       if (!url) {
-        list.innerHTML = '<p class="text-amber-300">Isi dulu Sheet URL di tombol "Sheet URL".</p>';
+        list.innerHTML = '<p class="text-amber-300">Isi dulu Sheet URL di tombol "Setelan".</p>';
         return;
       }
       list.innerHTML = '<p class="text-slate-400">Memuat riwayat...</p>';
       try {
-        const res = await fetch(url);
+        const res = await fetch(`${url}?pin=${encodeURIComponent(getPin())}`);
         const data = await res.json();
+        if (data.ok === false) throw new Error(data.error);
         const rows = data.rows || [];
         if (!rows.length) {
           list.innerHTML = '<p class="text-slate-400">Belum ada data di sheet.</p>';
@@ -310,8 +318,8 @@
         list.innerHTML = rows.map((r, idx) => `
           <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="font-semibold text-white truncate">${r.product_name || '-'}</p>
-              <p class="text-[11px] text-slate-400">${r.duration || ''} • ${r.provider || ''} • ${r.ugc_type || ''}</p>
+              <p class="font-semibold text-white truncate">${esc(r.product_name || '-')}</p>
+              <p class="text-[11px] text-slate-400">${esc(r.duration || '')} • ${esc(r.provider || '')} • ${esc(r.ugc_type || '')}</p>
             </div>
             <button type="button" data-idx="${idx}" class="load-row-btn bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-[11px] shrink-0">Buka</button>
           </div>
@@ -344,7 +352,7 @@
           });
         });
       } catch (err) {
-        list.innerHTML = `<p class="text-red-300">Gagal memuat: ${err.message}</p>`;
+        list.innerHTML = `<p class="text-red-300">Gagal memuat: ${esc(err.message)}</p>`;
       }
     }
 
@@ -368,19 +376,29 @@
       });
     });
 
-    // Image preview
-    document.getElementById('productImage').addEventListener('change', (e) => {
+    // Image preview (dikecilkan ke maks 1024 px)
+    document.getElementById('productImage').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
+      try {
+        const img = await createImageBitmap(file);
+        const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const url = canvas.toDataURL('image/jpeg', 0.85);
         const preview = document.getElementById('imagePreview');
-        preview.src = reader.result;
+        preview.src = url;
         preview.classList.remove('hidden');
-        state.imageMime = file.type;
-        state.imageBase64 = reader.result.split(',')[1];
-      };
-      reader.readAsDataURL(file);
+        state.imageMime = 'image/jpeg';
+        state.imageBase64 = url.split(',')[1];
+      } catch {
+        alert('Foto tidak bisa dibaca, coba format JPG/PNG.');
+      }
     });
 
     function copyEl(id, btn) {
@@ -411,11 +429,14 @@ DATA:
     function renderResult(data, payload) {
       state.lastResult = data;
       state.lastPayload = payload;
+      try {
+        localStorage.setItem('ugc_last', JSON.stringify({ data, payload: { ...payload, imageBase64: null } }));
+      } catch {}
 
       document.getElementById('resProductType').textContent = data.analysis?.productType || payload.productName || '-';
       document.getElementById('resTargetMarket').textContent = data.analysis?.targetMarket || '-';
       document.getElementById('resPainPoints').innerHTML = (data.analysis?.painPoints || [])
-        .map(item => `<li>${item}</li>`).join('');
+        .map(item => `<li>${esc(item)}</li>`).join('');
       document.getElementById('resImgPrompt').textContent = data.imageStoryboardPrompt || '';
       document.getElementById('resVidPrompt').textContent = data.finalVideoPrompt || '';
       document.getElementById('resDurationBadge').textContent = payload.duration || '';
@@ -425,12 +446,12 @@ DATA:
 
       document.getElementById('resScenes').innerHTML = (data.scenes || []).map(s => `
         <div class="p-4 space-y-2">
-          <span class="inline-block text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full">${s.time || ''} • ${s.label || ''}</span>
-          <p class="text-xs text-slate-200"><b class="text-slate-400">VISUAL:</b> ${s.visualAction || ''}</p>
-          ${s.onScreenText ? `<p class="text-xs text-amber-300"><b class="text-slate-400">TEKS LAYAR:</b> "${s.onScreenText}"</p>` : ''}
+          <span class="inline-block text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full">${esc(s.time || '')} • ${esc(s.label || '')}</span>
+          <p class="text-xs text-slate-200"><b class="text-slate-400">VISUAL:</b> ${esc(s.visualAction || '')}</p>
+          ${s.onScreenText ? `<p class="text-xs text-amber-300"><b class="text-slate-400">TEKS LAYAR:</b> "${esc(s.onScreenText)}"</p>` : ''}
           <div class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
             <p class="text-[10px] font-semibold text-indigo-300 uppercase">Narasi / Voice Over</p>
-            <p class="text-xs italic text-white mt-0.5">"${s.voiceOver || ''}"</p>
+            <p class="text-xs italic text-white mt-0.5">"${esc(s.voiceOver || '')}"</p>
           </div>
         </div>
       `).join('');
@@ -491,7 +512,7 @@ DATA:
       try {
         const res = await fetch('/api/generate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: apiHeaders(),
           body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -534,7 +555,7 @@ DATA:
       try {
         const res = await fetch('/api/generate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: apiHeaders(),
           body: JSON.stringify({
             mode: 'patch',
             provider: state.provider,
@@ -585,12 +606,13 @@ DATA:
           imageDnaJson: document.getElementById('resJsonDna').value,
           scenes: state.lastResult?.scenes || []
         };
-        await fetch(url, {
+        const res = await fetch(url, {
           method: 'POST',
-          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(body)
+          body: JSON.stringify({ ...body, imageBase64: null, pin: getPin() })
         });
+        const out = await res.json();
+        if (!out.ok) throw new Error(out.error || 'Ditolak Apps Script.');
         btn.textContent = 'Tersimpan!';
         setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 1500);
       } catch (err) {
@@ -609,8 +631,15 @@ DATA:
       document.getElementById('productDesc').value = '';
       document.getElementById('imagePreview').classList.add('hidden');
       state.imageBase64 = null;
+      document.getElementById('productImage').value = '';
+      localStorage.removeItem('ugc_last');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+
+    try {
+      const last = JSON.parse(localStorage.getItem('ugc_last'));
+      if (last) renderResult(last.data, last.payload);
+    } catch {}
   </script>
 </body>
 </html>
