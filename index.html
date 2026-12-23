@@ -251,7 +251,7 @@
 
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
 
     const STORAGE_WEBHOOK_KEY = 'ugc_sheet_webhook_url';
@@ -640,6 +640,24 @@ DATA:
       const last = JSON.parse(localStorage.getItem('ugc_last'));
       if (last) renderResult(last.data, last.payload);
     } catch {}
+
+    // Auto update: versi di version.json beda -> buang cache lalu muat ulang
+    async function checkVersion() {
+      try {
+        const { version } = await (await fetch('/version.json', { cache: 'no-store' })).json();
+        const old = localStorage.getItem('ugc_version');
+        if (old === version) return;
+        // jangan reload saat form sedang diisi
+        if (old && (document.getElementById('productName').value || document.getElementById('productDesc').value)) return;
+        if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+        const reg = await navigator.serviceWorker?.getRegistration();
+        await reg?.update();
+        localStorage.setItem('ugc_version', version);
+        if (old) location.reload();
+      } catch {}
+    }
+    checkVersion();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   </script>
 </body>
 </html>
