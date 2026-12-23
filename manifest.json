@@ -1,0 +1,8 @@
+{
+  "name": "UGC Storyboard AI",
+  "short_name": "UGC AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#1e3a8a"
+}
