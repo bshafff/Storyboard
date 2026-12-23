@@ -7,6 +7,24 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'PIN salah atau APP_PIN belum diset di Vercel.' });
   }
 
+  // Baca foto acuan sekali, hasilnya JSON teks yang dipakai ulang
+  if (req.body?.mode === 'vision') {
+    try {
+      const parts = [{ text: 'Deskripsikan foto kebun stroberi ini untuk acuan gambar kartun. Abaikan orang. Balas JSON saja: {"latar":"maks 40 kata","alat":[{"kata":"kata kunci dipisah |","bentuk":"maks 20 kata"}]}. Bahasa Indonesia, hanya yang terlihat.' }];
+      for (const data of (req.body.images || []).slice(0, 4)) parts.push({ inlineData: { mimeType: 'image/jpeg', data } });
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json' } })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error?.message || 'Error dari Gemini API');
+      return res.status(200).json(JSON.parse(d.candidates[0].content.parts[0].text));
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  }
+
   const {
     mode = 'generate',
     existingDna = null,
