@@ -54,12 +54,22 @@ Balas HANYA dalam JSON valid (tanpa markdown code block) dengan struktur tepat:
   ]
 }`;
 
+  const kartunPrompt = `Ini BUKAN video jualan. Buat video motion graphic kartun edukasi tentang kebun stroberi.
+Tema: ${productName}
+Cerita/poin/alur dari pembuat (ikuti jika ada urutan scene): ${productDesc}
+Karakter utama: ${model}
+Latar: ${bg}
+Durasi: ${duration}. Label scene: Hook, isi, penutup. Tiap scene wajib punya field tambahan "cast": array berisi huruf karakter yang tampil (A=Grower GH, B=Ahli Hama, C=QC Buah, D=Fertigasi, E=Kru Packing, F=Maskot Stroberi), hanya dari karakter utama di atas.
+visualAction berisi aksi karakter dan latar. Voice over bahasa Indonesia santai, maksimal 2 kata per detik. Jangan mengarang dosis, bahan aktif, atau fakta teknis yang tidak ada di cerita.`;
+
   const userPrompt =
     mode === 'patch' && existingDna
       ? `Patch JSON DNA berikut sesuai instruksi: "${patchInstruction}".
 Pertahankan product_lock dan struktur JSON.
 EXISTING_DNA: ${JSON.stringify(existingDna)}
 Update juga imageStoryboardPrompt dan finalVideoPrompt jika relevan.`
+      : ugcType === 'Kartun Farm'
+      ? kartunPrompt
       : `Produk: ${productName}
 Deskripsi: ${productDesc}
 Durasi: ${duration}
