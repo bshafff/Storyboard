@@ -7,6 +7,10 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'PIN salah atau APP_PIN belum diset di Vercel.' });
   }
 
+  if (req.body?.mode === 'ping') {
+    return res.status(200).json({ pong: true, gemini: !!process.env.GEMINI_API_KEY });
+  }
+
   // AI Studio: chat bebas memakai key yang sama
   if (req.body?.mode === 'chat') {
     try {
