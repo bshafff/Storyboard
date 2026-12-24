@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>AI Prompt & Chat Studio PWA</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%232563eb'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-size='76' font-weight='700' fill='%23ffffff'%3EAI%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #eef2f6; --card: #ffffff; --muted: #f8fafc;
+      --text: #0f172a; --sub: #475569; --line: #cbd5e1;
+      --primary: #1d4ed8; --primary-h: #1e40af;
+      --ok: #15803d; --err: #b91c1c; --r: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 12px; line-height: 1.45; }
+    .wrap { max-width: 1220px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    h1 { font-size: 1.15rem; }
+    .sub { font-size: 0.79rem; color: var(--sub); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 940px) { .grid { grid-template-columns: 1.08fr 0.92fr; align-items: start; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 600px) { .row2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin: 8px 0 4px; }
+    input[type="text"], input[type="password"], input[type="search"], select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--muted); color: var(--text); font: inherit; font-size: 0.88rem;
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+    button, .btn {
+      border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 0.83rem;
+      font-weight: 600; cursor: pointer; background: #e2e8f0; color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; justify-content: center; }
+    .btn-primary:hover { background: var(--primary-h); }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-danger { background: transparent; color: var(--err); border: 1px solid var(--err); }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    .badge { font-size: 0.74rem; padding: 3px 8px; border-radius: 99px; font-weight: 700; background: #dcfce7; color: var(--ok); }
+    .badge.off { background: #fee2e2; color: var(--err); }
+
+    .check-list { display: flex; flex-direction: column; gap: 6px; max-height: 195px; overflow-y: auto; margin-top: 8px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px;
+      background: #fff; font-size: 0.82rem; cursor: pointer; margin: 0;
+    }
+    .check-item input[type="checkbox"] { width: auto; margin-top: 3px; }
+    .check-desc { font-size: 0.75rem; color: var(--sub); font-weight: 400; }
+
+    .media-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .media-chip { border: 1px solid var(--line); background: var(--muted); border-radius: 8px; padding: 6px 8px; font-size: 0.75rem; max-width: 230px; }
+    .media-chip img, .media-chip video { display: block; width: 110px; height: 64px; object-fit: cover; border-radius: 6px; margin-bottom: 4px; }
+
+    .slide-preview {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .slide-card {
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+      background: #fff; font-size: 0.75rem;
+    }
+    .slide-card strong { display: block; font-size: 0.78rem; margin-bottom: 4px; color: var(--primary); }
+    .slide-card ul { padding-left: 14px; color: var(--sub); }
+
+    .out {
+      background: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+      min-height: 210px; max-height: 410px; overflow: auto; white-space: pre-wrap;
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem;
+    }
+    .chat-log { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow: auto; margin-bottom: 10px; }
+    .msg { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.83rem; white-space: pre-wrap; }
+    .msg.user { background: #eff6ff; border-color: #bfdbfe; }
+    .msg.ai { background: var(--muted); }
+
+    .hist-item { border: 1px solid var(--line); background: var(--muted); border-radius: 8px; padding: 9px; margin-bottom: 8px; }
+    .hist-top { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; gap: 8px; }
+    .hist-prev { font-size: 0.77rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 4px 0 6px; }
+
+    details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--muted); margin-top: 10px; }
+    summary { cursor: pointer; font-size: 0.84rem; font-weight: 700; }
+
+    .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--text); color: #fff; padding: 8px 14px; border-radius: 99px; font-size: 0.82rem; opacity: 0; transition: .2s; z-index: 999; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+<style>:root{--bg:#f5f4fb;--card:#fff;--muted:#f8f7fd;--line:#e4e0f5;--primary:#6d4aff;--primary-h:#5a38ea;--r:14px}</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AI Prompt & Chat Studio</h1>
+      <div class="sub">Frameworks · Skill Library · MOM & Gabung PPT · Multi-API · Offline PWA</div>
+    </div>
+    <div class="bar" style="margin:0;">
+      <span id="netBadge" class="badge">Online</span>
+      <button type="button" id="momBtn" class="btn-ok btn-sm">Preset MOM</button>
+      <button type="button" id="pptBtn" class="btn-sm">Preset PPT</button>
+      <button type="button" id="mergePptBtn" class="btn-sm">Gabung PPT</button>
+      <button type="button" id="installBtn" class="btn-sm" style="display:none;">Install App</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Kiri: Input, Framework, Skill, Media, API -->
+    <section class="card">
+      <form id="form">
+        <div class="row2">
+          <div>
+            <label for="actionMode">Mode Kerja</label>
+            <select id="actionMode">
+              <option value="prompt">1. Buat Prompt Terstruktur</option>
+              <option value="chat">2. Jawab Langsung (AI Chat)</option>
+            </select>
+          </div>
+          <div>
+            <label for="targetAI">Target AI / Gaya Format</label>
+            <select id="targetAI">
+              <option value="any">Any AI (Markdown)</option>
+              <option value="claude">Claude (XML Tags)</option>
+              <option value="gemini">Gemini</option>
+              <option value="chatgpt">ChatGPT</option>
+              <option value="coding">Coding Agent</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="task">Tujuan Tugas / Pertanyaan *</label>
+        <textarea id="task" required placeholder="Contoh: Gabungkan semua PPT berikut dengan urutan: 1) Pembukaan, 2) Data Produksi, 3) Penutup..."></textarea>
+
+        <label for="context">Konteks / Transkrip / Isi Deck (opsional)</label>
+        <textarea id="context" style="min-height:92px;" placeholder="Tempel transkrip rapat, catatan, atau daftar isi beberapa PPT yang ingin digabung..."></textarea>
+
+        <div class="row2">
+          <div>
+            <label for="audience">Audiens / Peserta (opsional)</label>
+            <input id="audience" type="text" placeholder="Contoh: Tim produksi, manajemen">
+          </div>
+          <div>
+            <label for="format">Format Output / Template Word / PPT (opsional)</label>
+            <input id="format" type="text" placeholder="Tabel MOM, atau ---SLIDE--- Judul/Poin/Catatan">
+          </div>
+        </div>
+
+        <label for="constraints">Batasan (opsional)</label>
+        <textarea id="constraints" placeholder="Aturan yang wajib dipatuhi atau dihindari."></textarea>
+
+        <!-- Frameworks Checklist (maks. 2) -->
+        <details>
+          <summary>Frameworks (Pilih maks. 2 · <span id="fwSummary">Auto</span>)</summary>
+          <div style="margin-top:8px;">
+            <div class="bar" style="margin-top:0;">
+              <input id="fwSearch" type="search" placeholder="Cari framework (CO-STAR, RISEN, Critic...)" style="flex:1;">
+              <button type="button" id="fwAutoBtn" class="btn-sm">Reset Auto</button>
+            </div>
+            <div id="fwList" class="check-list"></div>
+          </div>
+        </details>
+
+        <!-- Skill Library Checklist + Import GitHub -->
+        <details>
+          <summary>Skill Library (Pilih Checklist · <span id="skillSummary">0 aktif</span>)</summary>
+          <div style="margin-top:8px;">
+            <div class="row2">
+              <input id="skillSearch" type="search" placeholder="Cari skill...">
+              <select id="skillInjectMode">
+                <option value="compact">Injeksi: Ringkas</option>
+                <option value="full">Injeksi: Penuh</option>
+              </select>
+            </div>
+            <div id="skillList" class="check-list"></div>
+            <div class="bar">
+              <label class="btn btn-sm" style="margin:0;">Import .md <input id="skillFile" type="file" accept=".md,.txt" hidden></label>
+              <button type="button" id="toggleSkillAdd" class="btn-sm">+ Tambah / Fetch GitHub</button>
+            </div>
+            <div id="skillAddBox" style="display:none; margin-top:8px;">
+              <label for="newSkillName">Nama Skill</label>
+              <input id="newSkillName" type="text" placeholder="Contoh: Claude Code Reviewer">
+              <label for="ghRawUrl">URL Raw GitHub (opsional, saat online)</label>
+              <div class="bar" style="margin-top:0;">
+                <input id="ghRawUrl" type="text" placeholder="https://raw.githubusercontent.com/.../SKILL.md" style="flex:1;">
+                <button type="button" id="fetchGhBtn" class="btn-sm">Fetch</button>
+              </div>
+              <label for="newSkillBody">Isi Instruksi Skill</label>
+              <textarea id="newSkillBody" placeholder="Tempel isi SKILL.md..."></textarea>
+              <button type="button" id="saveSkillBtn" class="btn-ok btn-sm" style="margin-top:6px;">Simpan Skill</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Upload File / Foto / Video -->
+        <details>
+          <summary>Upload File / Foto / Video (opsional)</summary>
+          <div style="margin-top:8px;">
+            <input id="mediaInput" type="file" multiple accept=".txt,.md,.srt,.vtt,image/*,video/*">
+            <div id="mediaList" class="media-list"></div>
+          </div>
+        </details>
+
+        <!-- Multi-API -->
+        <details>
+          <summary>Pengaturan API (Offline / Gemini / OpenRouter / DeepSeek / Kimi / Grok / Claude)</summary>
+          <div style="margin-top:8px;">
+            <div class="row2">
+              <div>
+                <label for="provider">Provider</label>
+                <select id="provider">
+                  <option value="offline">Offline Template (Gratis, tanpa API)</option>
+                  <option value="gemini">Gemini API</option>
+                  <option value="openrouter">OpenRouter (OpenAI-compatible)</option>
+                  <option value="deepseek">DeepSeek (OpenAI-compatible)</option>
+                  <option value="kimi">Kimi / Moonshot (OpenAI-compatible)</option>
+                  <option value="grok">Grok / xAI (OpenAI-compatible)</option>
+                  <option value="claude">Anthropic Claude API</option>
+                  <option value="custom">Custom OpenAI-compatible</option>
+                </select>
+              </div>
+              <div>
+                <label for="model">Model ID</label>
+                <input id="model" type="text" placeholder="gemini-2.5-flash / deepseek-chat / openrouter/free">
+              </div>
+            </div>
+            <label for="baseUrl">Base URL</label>
+            <input id="baseUrl" type="text" placeholder="Otomatis terisi sesuai provider">
+            <label for="apiKey">API Key (disimpan lokal di browser)</label>
+            <input id="apiKey" type="password" placeholder="Kosong = pakai key Storyboard (perlu PIN)">
+            <div class="bar">
+              <button type="button" id="checkFreeOrBtn" class="btn-sm">Ambil Daftar Model :free OpenRouter</button>
+            </div>
+          </div>
+        </details>
+
+        <div class="bar">
+          <button type="submit" id="runBtn" class="btn-primary">Jalankan</button>
+          <button type="button" id="resetBtn">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Kanan: Hasil / Chat, Preview Slide & Riwayat -->
+    <div>
+      <section class="card">
+        <div class="hist-top" style="margin-bottom:8px;">
+          <span>Hasil (<span id="modeLabel">Offline</span>)</span>
+          <div class="bar" style="margin:0;">
+            <button type="button" id="copyBtn" class="btn-ok btn-sm" disabled>Salin</button>
+            <button type="button" id="docBtn" class="btn-sm" disabled>Download .doc</button>
+            <button type="button" id="pptxBtn" class="btn-sm" disabled>Download .pptx</button>
+            <button type="button" id="clearChatBtn" class="btn-danger btn-sm">Reset Chat</button>
+          </div>
+        </div>
+        <div id="chatLog" class="chat-log"></div>
+        <div id="outputBox" class="out">Isi Tujuan Tugas lalu klik Jalankan.</div>
+        <div id="slidePreview" class="slide-preview"></div>
+      </section>
+
+      <section class="card">
+        <div class="hist-top" style="margin-bottom:8px;">
+          <span>Riwayat (<span id="histCount">0</span>)</span>
+          <div class="bar" style="margin:0;">
+            <button type="button" id="exportBtn" class="btn-sm">Export JSON</button>
+            <label class="btn btn-sm" style="margin:0;">Import JSON <input id="importJson" type="file" accept=".json" hidden></label>
+            <button type="button" id="clearHistBtn" class="btn-danger btn-sm">Hapus</button>
+          </div>
+        </div>
+        <input id="histSearch" type="search" placeholder="Cari riwayat..." style="margin-bottom:8px;">
+        <div id="histList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const CFG_KEY = 'pwa_studio_cfg_v6';
+const HIST_KEY = 'pwa_studio_hist_v6';
+const SKILLS_KEY = 'pwa_studio_skills_v6';
+const $ = (id) => document.getElementById(id);
+
+const FRAMEWORKS = [
+  { id: 'costar', name: 'CO-STAR', desc: 'Context, Objective, Style, Tone, Audience, Response' },
+  { id: 'risen', name: 'RISEN', desc: 'Role, Instructions, Steps, End goal, Narrowing' },
+  { id: 'step', name: 'Step-by-Step', desc: 'Urutan langkah logis dari analisis hingga kesimpulan' },
+  { id: 'critic', name: 'Builder + Critic Loop', desc: 'Susun jawaban, audit celah/edge case, lalu perbaiki' },
+  { id: 'fewshot', name: 'Few-Shot Pattern', desc: 'Sertakan pola contoh input -> output sebelum eksekusi' },
+  { id: 'tot', name: 'Tree-of-Thought', desc: 'Bandingkan 2-3 opsi solusi beserta pro/kontra sebelum memilih' },
+  { id: '5w1h', name: '5W1H', desc: 'What, Why, Who, When, Where, How terstruktur' },
+  { id: 'par', name: 'PAR', desc: 'Problem, Action, Result untuk laporan & evaluasi' },
+  { id: 'bab', name: 'Before-After-Bridge', desc: 'Kondisi saat ini, target ideal, dan langkah jembatan' },
+  { id: 'scamper', name: 'SCAMPER', desc: 'Substitute, Combine, Adapt, Modify, Put to other use, Eliminate, Reverse' }
+];
+
+const BUILTIN_SKILLS = [
+  {
+    id: 'sk-mom',
+    name: 'MOM & Word Template Formatter',
+    tag: 'Built-in',
+    content: 'Susun ringkasan rapat formal: Judul Rapat, Tanggal/Waktu, Peserta, Ringkasan Keputusan, dan Tabel Action Items (No | Tindak Lanjut | PIC | Deadline | Status). Jangan mengarang data; tandai [TBD] bila tidak disebutkan.'
+  },
+  {
+    id: 'sk-ppt',
+    name: 'PPT Merge & Slide Deck Architect',
+    tag: 'Built-in',
+    content: 'Gabungkan atau susun slide mengikuti urutan yang diminta pengguna. Pisahkan tiap slide dengan penanda persis "---SLIDE---". Format tiap slide: baris "Judul: ...", bullet "- ...", dan opsional "Catatan: ...". Maksimal 4 bullet padat per slide.'
+  },
+  {
+    id: 'sk-guard',
+    name: 'Fact & Assumption Guard',
+    tag: 'Built-in',
+    content: 'Pisahkan fakta eksplisit dari asumsi. Tandai klaim yang belum terverifikasi dengan [UNVERIFIED] dan hindari menebak angka atau tanggal.'
+  },
+  {
+    id: 'sk-critic',
+    name: 'Self-Critique Pass',
+    tag: 'Built-in',
+    content: 'Periksa ambiguitas, kontradiksi, dan kelengkapan format sebelum menghasilkan versi akhir.'
+  },
+  {
+    id: 'sk-pwa',
+    name: 'Minimalist PWA Builder',
+    tag: 'Built-in',
+    content: 'Bangun PWA offline-first single-file HTML/CSS/JS yang padat informasi, responsif mobile/desktop, menyimpan data ke localStorage, tanpa framework berat.'
+  }
+];
+
+const PRESETS = {
+  offline:    { url: '', model: '', compat: 'offline' },
+  gemini:     { url: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', compat: 'gemini' },
+  openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free', compat: 'openai' },
+  deepseek:   { url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat', compat: 'openai' },
+  kimi:       { url: 'https://api.moonshot.cn/v1/chat/completions', model: 'moonshot-v1-8k', compat: 'openai' },
+  grok:       { url: 'https://api.x.ai/v1/chat/completions', model: 'grok-3-mini', compat: 'openai' },
+  claude:     { url: 'https://api.anthropic.com/v1/messages', model: 'claude-sonnet-4-5', compat: 'anthropic' },
+  custom:     { url: '', model: '', compat: 'openai' }
+};
+
+let selectedFwIds = new Set();
+let selectedSkillIds = new Set();
+let attachedImages = [];
+let attachedMeta = [];
+let messages = [];
+let lastOutput = '';
+let deferredPrompt = null;
+
+const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200); };
+const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const saveJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const stripFM = (md) => md.replace(/^---[\s\S]*?---\s*/m, '').trim();
+
+function allSkills() {
+  const custom = loadJSON(SKILLS_KEY, []);
+  const map = new Map();
+  [...BUILTIN_SKILLS, ...custom].forEach((s) => map.set(s.id, s));
+  return [...map.values()];
+}
+
+function renderFrameworks() {
+  const q = $('fwSearch').value.trim().toLowerCase();
+  const list = $('fwList'); list.innerHTML = '';
+  FRAMEWORKS.filter((f) => !q || f.name.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q)).forEach((f) => {
+    const lbl = document.createElement('label'); lbl.className = 'check-item';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = selectedFwIds.has(f.id);
+    cb.addEventListener('change', () => {
+      if (cb.checked) {
+        if (selectedFwIds.size >= 2) { cb.checked = false; return toast('Maksimal 2 framework.'); }
+        selectedFwIds.add(f.id);
+      } else selectedFwIds.delete(f.id);
+      updateSummaryBadges();
+    });
+    const box = document.createElement('div');
+    box.innerHTML = `<div>${f.name}</div><div class="check-desc">${f.desc}</div>`;
+    lbl.append(cb, box); list.appendChild(lbl);
+  });
+}
+
+function renderSkills() {
+  const q = $('skillSearch').value.trim().toLowerCase();
+  const list = $('skillList'); list.innerHTML = '';
+  allSkills().filter((s) => !q || s.name.toLowerCase().includes(q) || s.content.toLowerCase().includes(q)).forEach((s) => {
+    const lbl = document.createElement('label'); lbl.className = 'check-item';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = selectedSkillIds.has(s.id);
+    cb.addEventListener('change', () => { cb.checked ? selectedSkillIds.add(s.id) : selectedSkillIds.delete(s.id); updateSummaryBadges(); });
+    const box = document.createElement('div');
+    box.innerHTML = `<div>${s.name} <span class="check-desc">(${s.tag || 'Custom'})</span></div><div class="check-desc">${stripFM(s.content).slice(0, 95)}</div>`;
+    lbl.append(cb, box); list.appendChild(lbl);
+  });
+}
+
+function updateSummaryBadges() {
+  const fwNames = FRAMEWORKS.filter((f) => selectedFwIds.has(f.id)).map((f) => f.name);
+  $('fwSummary').textContent = fwNames.length ? fwNames.join(' + ') : 'Auto';
+  $('skillSummary').textContent = `${selectedSkillIds.size} aktif`;
+}
+
+$('fwSearch').addEventListener('input', renderFrameworks);
+$('fwAutoBtn').addEventListener('click', () => { selectedFwIds.clear(); renderFrameworks(); updateSummaryBadges(); });
+$('skillSearch').addEventListener('input', renderSkills);
+
+$('toggleSkillAdd').addEventListener('click', () => {
+  const b = $('skillAddBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none';
+});
+
+$('fetchGhBtn').addEventListener('click', async () => {
+  const url = $('ghRawUrl').value.trim();
+  if (!url) return toast('Masukkan URL raw GitHub.');
+  if (!navigator.onLine) return toast('Sedang offline.');
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    $('newSkillBody').value = await res.text();
+    if (!$('newSkillName').value.trim()) $('newSkillName').value = url.split('/').pop().replace(/\.md$/i, '') || 'GitHub Skill';
+    toast('Skill di-fetch.');
+  } catch (e) { toast(`Gagal: ${e.message}`); }
+});
+
+$('saveSkillBtn').addEventListener('click', () => {
+  const name = $('newSkillName').value.trim();
+  const content = $('newSkillBody').value.trim();
+  if (!name || !content) return toast('Nama dan isi skill wajib diisi.');
+  const custom = loadJSON(SKILLS_KEY, []);
+  const id = 'sk-' + Date.now().toString(36);
+  custom.unshift({ id, name, tag: 'GitHub/Custom', content });
+  saveJSON(SKILLS_KEY, custom);
+  selectedSkillIds.add(id);
+  $('newSkillName').value = ''; $('newSkillBody').value = ''; $('ghRawUrl').value = '';
+  renderSkills(); updateSummaryBadges(); toast('Skill disimpan & diaktifkan.');
+});
+
+$('skillFile').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0]; if (!f) return;
+  const text = await f.text();
+  const custom = loadJSON(SKILLS_KEY, []);
+  const id = 'sk-' + Date.now().toString(36);
+  custom.unshift({ id, name: f.name.replace(/\.(md|txt)$/i, ''), tag: 'Imported', content: text });
+  saveJSON(SKILLS_KEY, custom);
+  selectedSkillIds.add(id);
+  renderSkills(); updateSummaryBadges(); toast(`Skill "${f.name}" diimpor.`);
+  e.target.value = '';
+});
+
+/* Presets: MOM, PPT, Gabung PPT */
+$('momBtn').addEventListener('click', () => {
+  $('actionMode').value = 'chat';
+  $('task').value = 'Ringkas transkrip rapat ini menjadi MOM resmi sesuai struktur template Word.';
+  $('format').value = 'Judul Rapat, Tanggal, Peserta, Keputusan, Tabel Action Items (No, Item, PIC, Deadline, Status)';
+  $('constraints').value = 'Jangan mengarang fakta/nama; tandai [TBD] jika tidak disebut.';
+  selectedSkillIds.add('sk-mom');
+  renderSkills(); updateSummaryBadges();
+  toast('Preset MOM aktif.');
+});
+
+$('pptBtn').addEventListener('click', () => {
+  $('actionMode').value = 'chat';
+  $('task').value = 'Susun deck presentasi 6-8 slide dari konteks/transkrip ini. Pisahkan tiap slide dengan "---SLIDE---". Format tiap slide: "Judul: ...", bullet "- ...", dan "Catatan: ...".';
+  $('format').value = 'Slide Cover, Ringkasan, Temuan/Data, Rencana Aksi, Penutup';
+  $('constraints').value = 'Maksimal 4 bullet padat per slide, siap tampil di proyektor.';
+  selectedSkillIds.add('sk-ppt');
+  renderSkills(); updateSummaryBadges();
+  toast('Preset PPT aktif.');
+});
+
+$('mergePptBtn').addEventListener('click', () => {
+  $('actionMode').value = 'chat';
+  $('task').value = 'Gabungkan semua PPT berikut dengan urutan: [1) ..., 2) ..., 3) ...]. Pertahankan inti data tiap deck, hilangkan duplikasi, lalu pisahkan setiap slide hasil gabungan dengan "---SLIDE---" (Judul: ..., bullet - ..., Catatan: ...).';
+  $('format').value = 'Satu deck presentasi terpadu dengan alur transisi rapi antar bagian.';
+  $('constraints').value = 'Jangan mengubah angka/fakta asli. Tandai [CEK] jika ada konflik antar deck.';
+  selectedSkillIds.add('sk-ppt');
+  renderSkills(); updateSummaryBadges();
+  toast('Preset Gabung PPT aktif.');
+});
+
+/* Media Upload */
+$('mediaInput').addEventListener('change', async (e) => {
+  attachedImages = []; attachedMeta = []; $('mediaList').innerHTML = '';
+  for (const f of [...(e.target.files || [])]) {
+    const kb = Math.round(f.size / 1024);
+    attachedMeta.push(`${f.name} (${f.type || 'file'}, ${kb} KB)`);
+    const chip = document.createElement('div'); chip.className = 'media-chip';
+    if (/\.(txt|md|srt|vtt)$/i.test(f.name) || f.type.startsWith('text/')) {
+      const txt = await f.text();
+      $('context').value = ($('context').value ? $('context').value + '\n\n' : '') + `[File: ${f.name}]\n${txt.slice(0, 25000)}`;
+      chip.textContent = `📄 ${f.name} (${kb} KB) -> Konteks`;
+    } else if (f.type.startsWith('image/')) {
+      const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+      if (f.size <= 3.5 * 1024 * 1024) attachedImages.push({ mimeType: f.type, base64: dataUrl.split(',')[1] });
+      chip.innerHTML = `<img src="${dataUrl}" alt=""><div>🖼 ${f.name} (${kb} KB)</div>`;
+    } else if (f.type.startsWith('video/')) {
+      chip.innerHTML = `<video src="${URL.createObjectURL(f)}" muted controls></video><div>🎬 ${f.name} (${kb} KB)</div>`;
+    } else {
+      chip.textContent = `📎 ${f.name} (${kb} KB)`;
+    }
+    $('mediaList').appendChild(chip);
+  }
+});
+
+/* Slide parser & preview */
+function parseSlides(rawText) {
+  if (!rawText || !/---SLIDE---/i.test(rawText)) return [];
+  return rawText.split(/---SLIDE---/i).map((s) => s.trim()).filter(Boolean).map((block, idx) => {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    const titleLine = lines.find((l) => /^judul\s*:/i.test(l));
+    const title = titleLine ? titleLine.replace(/^judul\s*:\s*/i, '') : `Slide ${idx + 1}`;
+    const bullets = lines.filter((l) => l !== titleLine && !/^catatan\s*:/i.test(l)).map((l) => l.replace(/^[-*•]\s*|^poin\s*:\s*/i, ''));
+    const notes = lines.filter((l) => /^catatan\s*:/i.test(l)).map((l) => l.replace(/^catatan\s*:\s*/i, '')).join(' ');
+    return { title, bullets, notes };
+  });
+}
+
+function renderSlidePreview(rawText) {
+  const box = $('slidePreview');
+  const slides = parseSlides(rawText);
+  if (!slides.length) { box.innerHTML = ''; return; }
+  box.innerHTML = slides.map((s, i) => `
+    <div class="slide-card">
+      <strong>${i + 1}. ${s.title.replace(/</g, '&lt;')}</strong>
+      <ul>${s.bullets.slice(0, 5).map((b) => `<li>${b.replace(/</g, '&lt;')}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+}
+
+/* Export .pptx */
+async function exportToPptx(rawText) {
+  if (!rawText) return;
+  const slides = parseSlides(rawText);
+  if (!window.PptxGenJS) {
+    try {
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+        sc.onload = resolve; sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+    } catch {
+      const blob = new Blob([rawText], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `deck-${new Date().toISOString().slice(0, 10)}.md`;
+      a.click(); URL.revokeObjectURL(a.href);
+      return toast('Offline/CDN tidak terjangkau; diunduh sebagai .md.');
+    }
+  }
+  const pptx = new window.PptxGenJS();
+  pptx.layout = 'LAYOUT_16x9';
+  const deck = slides.length ? slides : [{ title: 'Output AI', bullets: rawText.split('\n').filter(Boolean).slice(0, 8), notes: '' }];
+  deck.forEach((s) => {
+    const sl = pptx.addSlide();
+    sl.addText(s.title, { x: 0.6, y: 0.4, w: 12.1, h: 0.7, fontSize: 24, bold: true, color: '0F172A' });
+    if (s.bullets.length) {
+      sl.addText(s.bullets.map((text) => ({ text, options: { bullet: true } })), {
+        x: 0.7, y: 1.35, w: 11.8, h: 4.5, fontSize: 15, color: '1E293B', paraSpaceAfter: 10
+      });
+    }
+    if (s.notes) sl.addNotes(s.notes);
+  });
+  await pptx.writeFile({ fileName: `deck-${new Date().toISOString().slice(0, 10)}.pptx` });
+  toast('File .pptx berhasil dibuat.');
+}
+
+/* Provider config */
+function applyProviderPreset(p) {
+  const pr = PRESETS[p] || PRESETS.custom;
+  $('baseUrl').value = pr.url;
+  if (pr.model) $('model').value = pr.model;
+}
+$('provider').addEventListener('change', () => { applyProviderPreset($('provider').value); persistCfg(); });
+function persistCfg() {
+  saveJSON(CFG_KEY, { provider: $('provider').value, baseUrl: $('baseUrl').value, model: $('model').value, apiKey: $('apiKey').value });
+}
+['baseUrl', 'model', 'apiKey'].forEach((id) => $(id).addEventListener('change', persistCfg));
+const savedCfg = loadJSON(CFG_KEY, null);
+if (savedCfg) {
+  $('provider').value = savedCfg.provider || 'offline';
+  $('baseUrl').value = savedCfg.baseUrl ?? '';
+  $('model').value = savedCfg.model ?? '';
+  $('apiKey').value = savedCfg.apiKey ?? '';
+}
+
+$('checkFreeOrBtn').addEventListener('click', async () => {
+  if (!navigator.onLine) return toast('Sedang offline.');
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/models');
+    const j = await res.json();
+    const free = (j.data || []).find((m) => m.id.endsWith(':free'));
+    if (free) {
+      $('provider').value = 'openrouter'; $('baseUrl').value = PRESETS.openrouter.url; $('model').value = free.id;
+      persistCfg(); toast(`Model gratis ditemukan: ${free.id}`);
+    } else toast('Tidak ada model :free ditemukan.');
+  } catch { toast('Gagal cek OpenRouter.'); }
+});
+
+function buildPayload() {
+  const fws = FRAMEWORKS.filter((f) => selectedFwIds.has(f.id));
+  const skills = allSkills().filter((s) => selectedSkillIds.has(s.id));
+  const mode = $('skillInjectMode').value;
+
+  const parts = [
+    `### Tugas\n${$('task').value.trim()}`,
+    $('context').value.trim() ? `### Konteks\n${$('context').value.trim()}` : '',
+    $('audience').value.trim() ? `### Audiens\n${$('audience').value.trim()}` : '',
+    $('constraints').value.trim() ? `### Batasan\n${$('constraints').value.trim()}` : '',
+    $('format').value.trim() ? `### Format Output\n${$('format').value.trim()}` : '',
+    fws.length ? `### Framework Struktur\n${fws.map((f) => `- **${f.name}:** ${f.desc}`).join('\n')}` : '',
+    skills.length ? `### Active Skills\n${skills.map((s) => {
+      const clean = stripFM(s.content);
+      return `- **${s.name}:** ${mode === 'compact' ? clean.slice(0, 260) + (clean.length > 260 ? '...' : '') : clean}`;
+    }).join('\n')}` : '',
+    attachedMeta.length ? `### Lampiran\n- ${attachedMeta.join('\n- ')}` : ''
+  ].filter(Boolean).join('\n\n');
+
+  if ($('targetAI').value === 'claude') return `<prompt>\n${parts}\n</prompt>`;
+  if ($('targetAI').value === 'coding') return `${parts}\n\n### Coding Rules\n- Minimal, verifiable changes only.`;
+  return parts;
+}
+
+async function callAI(provider, baseUrl, model, apiKey, userPayload, systemPrompt) {
+  const preset = PRESETS[provider] || PRESETS.custom;
+  if (!apiKey) {
+    // Tanpa key sendiri: pakai key Vercel milik Storyboard, dikunci PIN
+    const r = await fetch('/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-pin': localStorage.getItem('ugc_pin') || '' }, body: JSON.stringify({ mode: 'chat', provider: provider === 'openrouter' ? 'openrouter-auto' : 'gemini', system: systemPrompt, prompt: userPayload }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gagal memanggil AI');
+    return d.text;
+  }
+  if (preset.compat === 'gemini') {
+    const ep = `${(baseUrl || preset.url).replace(/\/$/, '')}/models/${encodeURIComponent(model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const parts = [{ text: userPayload }];
+    attachedImages.slice(0, 3).forEach((img) => parts.push({ inline_data: { mime_type: img.mimeType, data: img.base64 } }));
+    const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ parts }] }) });
+    if (!res.ok) throw new Error(`Gemini ${res.status}`);
+    const j = await res.json();
+    return j?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  }
+  if (preset.compat === 'anthropic') {
+    const res = await fetch(baseUrl || preset.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: model || 'claude-sonnet-4-5', max_tokens: 2048, system: systemPrompt, messages: [{ role: 'user', content: userPayload }] })
+    });
+    if (!res.ok) throw new Error(`Claude ${res.status}`);
+    const j = await res.json();
+    return j?.content?.map((c) => c.text || '').join('').trim() || '';
+  }
+  const ep = baseUrl || preset.url;
+  if (!ep) throw new Error('Base URL kosong');
+  const res = await fetch(ep, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({ model: model || preset.model, messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPayload }] })
+  });
+  if (!res.ok) throw new Error(`${provider} ${res.status}`);
+  const j = await res.json();
+  return j?.choices?.[0]?.message?.content?.trim() || '';
+}
+
+function setResult(text, label) {
+  lastOutput = text;
+  $('outputBox').textContent = text;
+  $('modeLabel').textContent = label;
+  const off = !text;
+  $('copyBtn').disabled = off; $('docBtn').disabled = off; $('pptxBtn').disabled = off;
+  renderSlidePreview(text);
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const action = $('actionMode').value;
+  const draft = buildPayload();
+  const provider = $('provider').value;
+  const baseUrl = $('baseUrl').value.trim();
+  const model = $('model').value.trim();
+  const apiKey = $('apiKey').value.trim();
+
+  if (action === 'prompt' && provider === 'offline') {
+    setResult(draft, 'Offline Template'); saveHist(draft, 'Offline'); return;
+  }
+  if ((!apiKey && !localStorage.getItem('ugc_pin')) || !navigator.onLine) {
+    setResult(draft + '\n\n[Info: API key kosong atau offline — menampilkan prompt terstruktur offline]', 'Fallback Offline'); return;
+  }
+
+  $('runBtn').disabled = true;
+  try {
+    const sys = action === 'prompt'
+      ? 'Refine this into a clear, high-precision prompt in the exact same language as the input.'
+      : 'Follow every instruction, framework, and active skill strictly. Answer clearly in the same language as the user.';
+    const reply = await callAI(provider, baseUrl, model, apiKey, draft, sys);
+    setResult(reply || draft, `${provider} (${model || 'default'})`);
+    if (action === 'chat') {
+      messages.push({ role: 'user', text: $('task').value.trim() }, { role: 'ai', text: lastOutput });
+      $('chatLog').innerHTML = messages.map((m) => `<div class="msg ${m.role}">${m.role === 'user' ? 'Kamu' : 'AI'}: ${m.text.replace(/</g, '&lt;')}</div>`).join('');
+    }
+    saveHist(lastOutput, `${provider}:${model}`);
+  } catch (err) {
+    toast(`Error: ${err.message}`);
+    setResult(draft + `\n\n[Gagal panggil API: ${err.message}]`, 'Error');
+  } finally { $('runBtn').disabled = false; }
+});
+
+function saveHist(text, mode) {
+  const hist = loadJSON(HIST_KEY, []);
+  hist.unshift({ id: Date.now().toString(36), task: $('task').value.trim(), text, mode, at: new Date().toISOString() });
+  saveJSON(HIST_KEY, hist.slice(0, 100)); renderHist();
+}
+
+function renderHist() {
+  const q = $('histSearch').value.trim().toLowerCase();
+  const all = loadJSON(HIST_KEY, []);
+  const hist = all.filter((h) => !q || h.task.toLowerCase().includes(q) || h.text.toLowerCase().includes(q));
+  $('histCount').textContent = all.length;
+  $('histList').innerHTML = hist.length ? '' : '<div class="sub">Belum ada riwayat.</div>';
+  hist.forEach((h) => {
+    const d = document.createElement('div'); d.className = 'hist-item';
+    d.innerHTML = `<div class="hist-top"><span>${h.task.slice(0, 62)}</span><span class="sub">${h.mode || ''}</span></div>
+      <div class="hist-prev">${h.text}</div>
+      <div class="bar" style="margin:0;"><button type="button" class="btn-sm" data-u="${h.id}">Muat</button><button type="button" class="btn-danger btn-sm" data-d="${h.id}">Hapus</button></div>`;
+    $('histList').appendChild(d);
+  });
+  $('histList').querySelectorAll('[data-u]').forEach((b) => b.addEventListener('click', () => {
+    const item = loadJSON(HIST_KEY, []).find((x) => x.id === b.dataset.u); if (!item) return;
+    setResult(item.text, item.mode || 'History');
+  }));
+  $('histList').querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => {
+    saveJSON(HIST_KEY, loadJSON(HIST_KEY, []).filter((x) => x.id !== b.dataset.d)); renderHist();
+  }));
+}
+
+$('histSearch').addEventListener('input', renderHist);
+$('copyBtn').addEventListener('click', async () => { await navigator.clipboard.writeText(lastOutput); toast('Disalin.'); });
+$('docBtn').addEventListener('click', () => {
+  const esc = lastOutput.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+  const blob = new Blob([`<html><meta charset="utf-8"><body style="font-family:Calibri,sans-serif;font-size:11pt;">${esc}</body></html>`], { type: 'application/msword' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `output-${new Date().toISOString().slice(0,10)}.doc`; a.click();
+});
+$('pptxBtn').addEventListener('click', () => exportToPptx(lastOutput));
+$('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ history: loadJSON(HIST_KEY, []), skills: loadJSON(SKILLS_KEY, []) }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ai-studio-backup.json'; a.click();
+});
+$('importJson').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (Array.isArray(j.history)) saveJSON(HIST_KEY, j.history);
+    if (Array.isArray(j.skills)) saveJSON(SKILLS_KEY, j.skills);
+    renderSkills(); renderHist(); toast('Backup dipulihkan.');
+  } catch { toast('JSON tidak valid.'); }
+});
+$('clearChatBtn').addEventListener('click', () => { messages = []; $('chatLog').innerHTML = ''; });
+$('clearHistBtn').addEventListener('click', () => { localStorage.removeItem(HIST_KEY); renderHist(); });
+$('resetBtn').addEventListener('click', () => { $('form').reset(); attachedImages = []; attachedMeta = []; $('mediaList').innerHTML = ''; $('slidePreview').innerHTML = ''; });
+
+const syncNet = () => { $('netBadge').textContent = navigator.onLine ? 'Online' : 'Offline'; $('netBadge').className = `badge ${navigator.onLine ? '' : 'off'}`; };
+window.addEventListener('online', syncNet); window.addEventListener('offline', syncNet); syncNet();
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; $('installBtn').style.display = 'inline-flex'; });
+$('installBtn').addEventListener('click', async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('installBtn').style.display = 'none'; });
+
+renderFrameworks();
+renderSkills();
+updateSummaryBadges();
+renderHist();
+</script>
+</body>
+</html>

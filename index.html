@@ -5,17 +5,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UGC Storyboard AI</title>
   <meta name="theme-color" content="#1e3a8a" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) tailwind.config = { theme: { extend: { colors: {
+      slate: { 100:'#1e1b2e', 200:'#2d2a40', 300:'#45415c', 400:'#6b6785', 500:'#8b87a3', 700:'#ddd8f3', 800:'#efecfd', 900:'#ffffff', 950:'#f7f6fd' },
+      blue: { 200:'#4c2fd1', 300:'#5a38ea', 500:'#7c5cff', 600:'#6d4aff' },
+      indigo: { 50:'#1e1b2e', 200:'#4b4669', 300:'#5a38ea', 500:'#a996ff', 600:'#6d4aff', 950:'#f1eeff' },
+      emerald: { 100:'#064e3b', 300:'#047857', 400:'#047857' }, amber: { 300:'#b45309' }, red: { 200:'#991b1b', 950:'#fee2e2' }
+    } } } };
+  </script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; }
     .chip-active { background: #2563eb; color: #fff; border-color: #2563eb; }
     .loader { border-top-color: #fff; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .chip-active { background: #6d4aff; border-color: #6d4aff; }
+    body { background:#f5f4fb; color:#1e1b2e; }
+    body .text-white { color:#1e1b2e; }
+    body { font-family:'Plus Jakarta Sans',system-ui,sans-serif; }
+    body > header, [data-group="jenis"], div:has(> #karakterBox.hidden) { display:none !important; }
+    body > main { display:flex; flex-direction:column; gap:16px; padding-top:20px; }
+    body > main > * { margin:0 !important; }
+    #judul { font-size:22px; font-weight:800; }
+    main .rounded-xl { border-radius:16px; box-shadow:0 2px 10px rgba(76,47,209,.06); }
+    main input:not([type=checkbox]):not([type=file]), main textarea, main select { background:#fff; border-color:#d9d3f5; }
+    #generateBtn { padding-block:15px; box-shadow:0 8px 20px rgba(109,74,255,.28); }
+    body[data-view="riwayat"] > main > :not(#judul):not(#historySection),
+    body[data-view="setelan"] > main > :not(#judul):not(#sheetCfgBox) { display:none !important; }
+    .chip-active, .bg-blue-600, .bg-indigo-600, .bg-emerald-600, .hover\:bg-emerald-500:hover { color:#fff !important; }
+    #side { display:flex; gap:6px; overflow-x:auto; padding:8px 12px; background:#fff; border-bottom:1px solid #e4e0f5; }
+    #side b { display:none; }
+    #side button { flex:none; text-align:left; border-radius:10px; padding:10px 14px; font-size:13px; font-weight:600; color:#45415c; }
+    #side button[aria-current="page"] { background:#6d4aff; color:#fff; }
+    #studio { width:100%; height:calc(100vh - 140px); border:0; }
+    body.studio > main > :not(#studio), body:not(.studio) #studio { display:none !important; }
+    @media (max-width:899px) { #side { position:sticky; top:0; z-index:30; gap:2px; padding:8px 6px; } #side button { flex:1; text-align:center; padding:8px 2px; font-size:11.5px; line-height:1.25; } }
+    @media (min-width:900px) {
+      body { padding-left:220px; }
+      #side { position:fixed; inset:0 auto 0 0; width:220px; flex-direction:column; border-right:1px solid #e4e0f5; border-bottom:0; padding:18px 12px; z-index:30; }
+      #side b { display:block; padding:0 10px 16px; font-size:17px; line-height:1.2; }
+      body > main[class] { max-width:1400px; padding-inline:32px; }
+    }
+    @media (min-width:1200px) {
+      body:not(.studio) > main:has(#resultSection:not(.hidden)) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:20px; align-items:start; }
+      #judul, #sheetCfgBox, #historySection { grid-column:1 / -1; }
+      body:not(.studio) > main:not(:has(#resultSection:not(.hidden))), body[data-view] > main { max-width:860px; }
+      body[data-view] > main { display:flex !important; }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-16">
+
+  <nav id="side">
+    <b>Storyboard<br>Studio</b>
+    <button type="button" data-nav="produk" aria-current="page">Jualan Produk</button>
+    <button type="button" data-nav="kartun">Kartun Farm</button>
+    <button type="button" data-nav="studio">AI Studio</button>
+    <button type="button" data-nav="toggleHistoryBtn">Riwayat</button>
+    <button type="button" data-nav="toggleSheetCfgBtn">Setelan</button>
+  </nav>
 
   <!-- Header -->
   <header class="sticky top-0 z-20 bg-slate-950/90 backdrop-blur border-b border-slate-800 px-4 py-3">
@@ -32,6 +83,8 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <h1 id="judul">Jualan Produk</h1>
 
     <!-- Sheet Config Box -->
     <section id="sheetCfgBox" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
@@ -73,8 +126,8 @@
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-        <h2 class="text-sm font-semibold text-white">Jenis Video</h2>
-        <div class="flex gap-2" data-group="jenis">
+        
+        <div class="flex gap-2" data-group="jenis" hidden>
           <button type="button" data-val="produk" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Jualan Produk</button><button type="button" data-val="kartun" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Kartun Farm</button>
         </div>
         <div id="karakterBox" class="hidden space-y-2"></div>
@@ -256,6 +309,7 @@
       </div>
     </section>
 
+    <iframe id="studio" title="AI Studio" data-src="studio.html"></iframe>
   </main>
 
   <script>
@@ -749,5 +803,27 @@ DATA:
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   </script>
   <script src="karakter.js"></script>
+  <script src="susun.js"></script>
+  <script>
+    document.querySelectorAll('#side button').forEach(b => b.addEventListener('click', () => {
+      const n = b.dataset.nav, f = document.getElementById('studio');
+      const view = n === 'toggleHistoryBtn' ? 'riwayat' : n === 'toggleSheetCfgBtn' ? 'setelan' : '';
+      document.body.classList.toggle('studio', n === 'studio');
+      if (view) document.body.dataset.view = view; else delete document.body.dataset.view;
+      if (n === 'studio' && !f.getAttribute('src')) f.src = f.dataset.src;
+      if (n === 'produk' || n === 'kartun') document.querySelector(`[data-group="jenis"] [data-val="${n}"]`).click();
+      if (view === 'riwayat') { document.getElementById('historySection').classList.remove('hidden'); loadHistory(); }
+      else document.getElementById('historySection').classList.add('hidden');
+      document.getElementById('sheetCfgBox').classList.toggle('hidden', view !== 'setelan');
+      document.getElementById('judul').textContent = b.textContent;
+      document.querySelectorAll('#side button').forEach(x => x.removeAttribute('aria-current'));
+      b.setAttribute('aria-current', 'page');
+      window.scrollTo(0, 0);
+    }));
+    // Membuka item Riwayat mengembalikan tampilan ke form + hasil
+    document.getElementById('historyList').addEventListener('click', e => {
+      if (e.target.closest('.load-row-btn')) document.querySelector('#side [data-nav="produk"]').click();
+    });
+  </script>
 </body>
 </html>

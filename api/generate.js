@@ -7,6 +7,29 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'PIN salah atau APP_PIN belum diset di Vercel.' });
   }
 
+  // AI Studio: chat bebas memakai key yang sama
+  if (req.body?.mode === 'chat') {
+    try {
+      const { system = '', prompt = '', provider: p = 'gemini' } = req.body;
+      const gemini = p === 'gemini';
+      const key = gemini ? process.env.GEMINI_API_KEY : process.env.OPENROUTER_API_KEY;
+      if (!key) throw new Error('API key belum diset di Vercel.');
+      let r, d;
+      for (const gm of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']) {
+        r = gemini
+          ? await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent?key=${key}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }] }) })
+          : await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify({ model: 'openrouter/free', messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] }) });
+        d = await r.json();
+        if (!gemini || ![429, 500, 503].includes(r.status)) break;
+      }
+      if (!r.ok) throw new Error(d.error?.message || 'Error dari API');
+      const text = gemini ? d.candidates?.[0]?.content?.parts?.map(x => x.text || '').join('') : d.choices?.[0]?.message?.content;
+      return res.status(200).json({ text: text || '' });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  }
+
   // Baca foto acuan sekali, hasilnya JSON teks yang dipakai ulang
   if (req.body?.mode === 'vision') {
     try {
