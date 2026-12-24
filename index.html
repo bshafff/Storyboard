@@ -22,10 +22,9 @@
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
       <div>
         <h1 class="text-base font-bold text-white leading-tight">UGC Storyboard AI</h1>
-        <p class="text-[11px] text-slate-400">Multi-AI + Code Anim &gt;60s + Safe Zone 9:16 + Splitter</p>
+        <p class="text-[11px] text-slate-400">Multi-AI + JSON DNA + Google Sheets</p>
       </div>
       <div class="flex items-center gap-2">
-        <button id="toggleSplitterBtn" type="button" class="text-xs bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 px-3 py-1.5 rounded-lg text-indigo-100">Pecah Panel</button>
         <button id="toggleHistoryBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Riwayat</button>
         <button id="toggleSheetCfgBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Setelan</button>
       </div>
@@ -34,92 +33,16 @@
 
   <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
 
-    <!-- Panel Splitter Tool -->
-    <section id="splitterSection" class="hidden bg-slate-900 border border-indigo-500/40 rounded-xl p-4 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-semibold text-white">Pecah Gambar Storyboard → Panel Satuan</h2>
-          <p class="text-[11px] text-slate-400">Upload grid storyboard (1×5, 1×6, 1×7, 2×3, dll.), atur trim judul/VO, lalu unduh per panel.</p>
-        </div>
-        <button id="closeSplitterBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1">Tutup</button>
+    <!-- Sheet Config Box -->
+    <section id="sheetCfgBox" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+      <label class="block text-xs font-semibold text-emerald-300">Google Apps Script Web App URL</label>
+      <div class="flex gap-2">
+        <input id="sheetWebhookInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        <button id="saveSheetUrlBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Simpan</button>
       </div>
-
-      <input type="file" id="splitFileInput" accept="image/*" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500" />
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Jumlah Kolom</label>
-          <input id="splitCols" type="number" min="1" max="12" value="5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Jumlah Baris</label>
-          <input id="splitRows" type="number" min="1" max="6" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Potong Atas (%)</label>
-          <input id="splitTrimTop" type="number" min="0" max="45" value="22" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Potong Bawah (%)</label>
-          <input id="splitTrimBottom" type="number" min="0" max="45" value="26" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Margin Kiri (%)</label>
-          <input id="splitTrimLeft" type="number" min="0" max="20" value="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Margin Kanan (%)</label>
-          <input id="splitTrimRight" type="number" min="0" max="20" value="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Potong Garis/Panel (%)</label>
-          <input id="splitGap" type="number" min="0" max="15" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-        </div>
-        <div class="flex items-end">
-          <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pb-2">
-            <input id="splitFit916" type="checkbox" checked class="accent-indigo-500 w-4 h-4 rounded" />
-            <span>Pad ke 9:16</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap gap-2">
-        <button id="runSplitBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Pecah Sekarang</button>
-        <button id="downloadAllPanelsBtn" type="button" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Download Semua Panel</button>
-        <button type="button" onclick="presetSplit(5,1)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">5 Panel (1×5)</button>
-        <button type="button" onclick="presetSplit(6,1)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">6 Panel (1×6)</button>
-        <button type="button" onclick="presetSplit(7,1)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">7 Panel (1×7)</button>
-        <button type="button" onclick="presetSplit(3,2)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-300">Grid 3×2</button>
-      </div>
-
-      <div id="splitPreviewBox" class="hidden space-y-2">
-        <p id="splitStatus" class="text-[11px] text-emerald-300"></p>
-        <div id="splitResults" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2"></div>
-      </div>
-    </section>
-
-    <!-- Sheet & Skill Config Box -->
-    <section id="sheetCfgBox" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-      <div class="space-y-2">
-        <label class="block text-xs font-semibold text-emerald-300">Google Apps Script Web App URL</label>
-        <div class="flex gap-2">
-          <input id="sheetWebhookInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
-          <button id="saveSheetUrlBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Simpan</button>
-        </div>
-        <label class="block text-xs font-semibold text-emerald-300 pt-1">PIN Aplikasi</label>
-        <input id="pinInput" type="password" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-        <p id="sheetStatus" class="text-[11px] text-slate-400"></p>
-      </div>
-      <div class="border-t border-slate-800 pt-3 flex items-center justify-between gap-2">
-        <div>
-          <p class="text-xs font-semibold text-slate-200">Template Skill (Opsional)</p>
-          <p class="text-[11px] text-slate-400">Untuk custom instructions / project AI luar (sudah otomatis di-inject ke Claude 9:16 &amp; Mode Manual).</p>
-        </div>
-        <button id="copySkillBtn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg py-2 px-3 text-slate-200 shrink-0">Copy Skill</button>
-      </div>
+      <label class="block text-xs font-semibold text-emerald-300 pt-1">PIN Aplikasi</label>
+      <input id="pinInput" type="password" autocomplete="off" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+      <p id="sheetStatus" class="text-[11px] text-slate-400"></p>
     </section>
 
     <!-- History Section -->
@@ -138,29 +61,21 @@
 
       <!-- 1. Pilih AI Provider -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold text-white">1. Pilih Engine AI &amp; Preset</h2>
-          <button id="autoStyleBtn" type="button" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 px-2.5 py-1 rounded-lg">Rekomendasi Style AI</button>
-        </div>
+        <h2 class="text-sm font-semibold text-white">1. Pilih Engine AI</h2>
         <div class="grid grid-cols-2 gap-2" id="providerChips">
           <button type="button" data-val="gemini" class="chip chip-active border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Gemini (Gratis)</button>
           <button type="button" data-val="openrouter-auto" class="chip border border-slate-700 rounded-lg py-2 px-3 text-xs font-medium transition">Auto Free Router</button>
         </div>
-        <div class="pt-1">
-          <label class="block text-[11px] text-slate-400 mb-1">Style Preset 9:16</label>
-          <select id="stylePreset" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"></select>
-        </div>
         <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
           <input type="checkbox" id="manualMode" class="accent-blue-500 w-4 h-4 rounded" />
-          <span>Mode <b>Tanpa API Key</b> (buatkan prompt siap pakai untuk AI web gratis)</span>
+          <span>Mode <b>Tanpa API Key</b> (buatkan prompt untuk di-copy ke AI web gratis)</span>
         </label>
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
         <h2 class="text-sm font-semibold text-white">Jenis Video</h2>
         <div class="flex gap-2" data-group="jenis">
-          <button type="button" data-val="produk" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Jualan Produk</button>
-          <button type="button" data-val="kartun" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Kartun Farm</button>
+          <button type="button" data-val="produk" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Jualan Produk</button><button type="button" data-val="kartun" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Kartun Farm</button>
         </div>
         <div id="karakterBox" class="hidden space-y-2"></div>
       </div>
@@ -192,8 +107,6 @@
               <option value="10 detik">10 detik (5 scene)</option>
               <option value="15 detik">15 detik (5-6 scene)</option>
               <option value="30 detik">30 detik (6-8 scene)</option>
-              <option value="75 detik (code anim)">75 detik — Code Anim (&gt;1 mnt)</option>
-              <option value="120 detik (code anim)">120 detik — Code Anim (2 mnt)</option>
             </select>
           </div>
           <div>
@@ -235,9 +148,9 @@
         <div>
           <label class="block text-xs text-slate-400 mb-1.5">Karakter / Vibe</label>
           <div class="flex flex-wrap gap-2" data-group="vibe">
-            <button type="button" data-val="Premium, elegan, estetik" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Premium &amp; Elegan</button>
+            <button type="button" data-val="Premium, elegan, estetik" class="chip chip-active border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Premium & Elegan</button>
             <button type="button" data-val="Natural, relatable, santai (UGC Authentic)" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Natural / UGC</button>
-            <button type="button" data-val="Ceria, enerjik, antusias" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Ceria &amp; Enerjik</button>
+            <button type="button" data-val="Ceria, enerjik, antusias" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Ceria & Enerjik</button>
             <button type="button" data-val="Profesional, meyakinkan, edukatif" class="chip border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs">Profesional</button>
           </div>
         </div>
@@ -255,7 +168,7 @@
       </div>
 
       <button id="generateBtn" type="button" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-semibold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition">
-        <span id="btnText">Buat Storyboard &amp; Prompt</span>
+        <span id="btnText">Buat Storyboard & Prompt</span>
         <span id="btnLoader" class="hidden loader w-4 h-4 border-2 border-white/30 rounded-full"></span>
       </button>
 
@@ -265,6 +178,7 @@
     <!-- HASIL OUTPUT -->
     <section id="resultSection" class="hidden space-y-4">
 
+      <!-- Analisa AI -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
         <h2 class="text-sm font-semibold text-emerald-400">Hasil Analisa Produk</h2>
         <div class="grid sm:grid-cols-2 gap-3 text-xs">
@@ -278,11 +192,12 @@
           </div>
         </div>
         <div class="pt-1">
-          <p class="text-xs text-slate-400 mb-1">Masalah yang Diselesaikan &amp; Kelebihan</p>
+          <p class="text-xs text-slate-400 mb-1">Masalah yang Diselesaikan & Kelebihan</p>
           <ul id="resPainPoints" class="list-disc list-inside text-xs text-slate-200 space-y-1"></ul>
         </div>
       </div>
 
+      <!-- 2 Prompt Utama -->
       <div class="grid sm:grid-cols-2 gap-3">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-2">
           <div class="flex items-center justify-between">
@@ -296,25 +211,23 @@
         </div>
 
         <div class="bg-indigo-950/60 border border-indigo-500/40 rounded-xl p-4 flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-1">
+          <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-bold text-white">Prompt Video / Code Anim</h3>
-              <p class="text-[11px] text-indigo-200/80">Gemini Free / Claude 9:16 / Veo</p>
+              <h3 class="text-sm font-bold text-white">Prompt Video Final</h3>
+              <p class="text-[11px] text-indigo-200/80">Paste ke Veo / Kling / Hailuo</p>
             </div>
-            <div class="flex gap-1">
-              <button type="button" onclick="copyClaude916(this)" class="text-[11px] bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded-lg text-sky-300">Claude 9:16</button>
-              <button type="button" onclick="copyEl('resVidPrompt', this)" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1 rounded-lg text-white">Copy</button>
-            </div>
+            <button type="button" onclick="copyEl('resVidPrompt', this)" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1 rounded-lg text-white">Copy</button>
           </div>
           <pre id="resVidPrompt" class="text-xs text-indigo-50 bg-indigo-950/80 border border-indigo-500/30 rounded-lg p-3 whitespace-pre-wrap font-sans flex-1"></pre>
         </div>
       </div>
 
+      <!-- JSON DNA & Quick Patch -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-emerald-300">JSON DNA (Kontrol Struktur &amp; Gaya)</h3>
-            <p class="text-[11px] text-slate-400">Safe Zone 9:16 + Clean Output + Patch instan</p>
+            <h3 class="text-sm font-bold text-emerald-300">JSON DNA (Kontrol Struktur & Gaya)</h3>
+            <p class="text-[11px] text-slate-400">Bisa di-edit langsung atau di-patch tanpa ulang dari nol</p>
           </div>
           <button type="button" onclick="copyEl('resJsonDna', this)" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-white">Copy JSON</button>
         </div>
@@ -325,6 +238,7 @@
         </div>
       </div>
 
+      <!-- Detail Storyboard Timeline -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
         <div class="bg-slate-800/70 px-4 py-2.5 flex items-center justify-between">
           <h3 class="text-sm font-semibold text-white">Detail Storyboard</h3>
@@ -334,6 +248,7 @@
         <div id="resScenes" class="divide-y divide-slate-800"></div>
       </div>
 
+      <!-- Aksi Bawah -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <button id="saveSheetBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-3 rounded-xl">Simpan ke Sheet</button>
         <button id="regenBtn" type="button" class="bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-200 text-xs font-semibold py-3 rounded-xl">Buat Versi Lain</button>
@@ -349,25 +264,6 @@
     }
 
     const STORAGE_WEBHOOK_KEY = 'ugc_sheet_webhook_url';
-    const SAFE_ZONE_916 = { top: 180, bottom: 320, right: 140, left: 64 };
-    const STYLE_PRESETS = {
-      produk: [
-        { value: 'Editorial Clean + Safe Zone 9:16', label: 'Editorial Clean + Safe Zone' },
-        { value: 'Fashion OOTD Lookbook', label: 'Fashion — OOTD Lookbook' },
-        { value: 'Flash Sale Countdown', label: 'Fashion — Flash Sale Countdown' },
-        { value: 'Zoom Detail Bahan', label: 'Fashion — Zoom Detail Bahan' },
-        { value: 'Mix & Match Outfit', label: 'Fashion — Mix & Match' },
-        { value: 'Paket Bundling Hemat', label: 'Fashion — Paket Bundling' }
-      ],
-      kartun: [
-        { value: 'Farm SOP 2D Flat', label: 'SOP Lapangan (2D Flat)' },
-        { value: 'Farm Investigasi Hama & QC', label: 'Investigasi Hama / QC' },
-        { value: 'Farm Panen ke Packing', label: 'Alur Panen ke Packing' },
-        { value: 'Farm Edukasi Maskot', label: 'Edukasi Santai (Maskot)' },
-        { value: 'Farm Code Anim >60s', label: 'Code Anim (>60s) Farm' }
-      ]
-    };
-
     const state = {
       provider: 'gemini',
       model: 'Pria, 20-an, Asia/Indonesia',
@@ -382,141 +278,7 @@
       lastPayload: null
     };
 
-    // === PANEL SPLITTER LOGIC ===
-    let splitSourceImg = null;
-    let splitDataUrls = [];
-
-    document.getElementById('toggleSplitterBtn').addEventListener('click', () => {
-      document.getElementById('splitterSection').classList.toggle('hidden');
-    });
-    document.getElementById('closeSplitterBtn').addEventListener('click', () => {
-      document.getElementById('splitterSection').classList.add('hidden');
-    });
-
-    function presetSplit(cols, rows) {
-      document.getElementById('splitCols').value = cols;
-      document.getElementById('splitRows').value = rows;
-      if (splitSourceImg) runSplitPanels();
-    }
-
-    document.getElementById('splitFileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          splitSourceImg = img;
-          runSplitPanels();
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    function runSplitPanels() {
-      const status = document.getElementById('splitStatus');
-      const box = document.getElementById('splitPreviewBox');
-      const results = document.getElementById('splitResults');
-      const dlAll = document.getElementById('downloadAllPanelsBtn');
-
-      if (!splitSourceImg) {
-        box.classList.remove('hidden');
-        status.textContent = 'Upload gambar storyboard terlebih dahulu.';
-        return;
-      }
-
-      const cols = Math.max(1, parseInt(document.getElementById('splitCols').value, 10) || 1);
-      const rows = Math.max(1, parseInt(document.getElementById('splitRows').value, 10) || 1);
-      const trimTop = Math.min(45, Math.max(0, parseFloat(document.getElementById('splitTrimTop').value) || 0)) / 100;
-      const trimBottom = Math.min(45, Math.max(0, parseFloat(document.getElementById('splitTrimBottom').value) || 0)) / 100;
-      const trimLeft = Math.min(20, Math.max(0, parseFloat(document.getElementById('splitTrimLeft').value) || 0)) / 100;
-      const trimRight = Math.min(20, Math.max(0, parseFloat(document.getElementById('splitTrimRight').value) || 0)) / 100;
-      const gap = Math.min(15, Math.max(0, parseFloat(document.getElementById('splitGap').value) || 0)) / 100;
-      const fit916 = document.getElementById('splitFit916').checked;
-
-      const W = splitSourceImg.width;
-      const H = splitSourceImg.height;
-      const areaX = W * trimLeft;
-      const areaY = H * trimTop;
-      const areaW = Math.max(1, W * (1 - trimLeft - trimRight));
-      const areaH = Math.max(1, H * (1 - trimTop - trimBottom));
-      const cellW = areaW / cols;
-      const cellH = areaH / rows;
-
-      splitDataUrls = [];
-      results.innerHTML = '';
-
-      let idx = 0;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          idx++;
-          const sx = areaX + c * cellW + cellW * gap;
-          const sy = areaY + r * cellH + cellH * gap;
-          const sw = Math.max(1, cellW * (1 - gap * 2));
-          const sh = Math.max(1, cellH * (1 - gap * 2));
-
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-
-          if (fit916) {
-            canvas.width = 720;
-            canvas.height = 1280;
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            const scale = Math.min(canvas.width / sw, canvas.height / sh);
-            const dw = sw * scale;
-            const dh = sh * scale;
-            ctx.drawImage(splitSourceImg, sx, sy, sw, sh, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-          } else {
-            canvas.width = Math.round(sw);
-            canvas.height = Math.round(sh);
-            ctx.drawImage(splitSourceImg, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-          }
-
-          const url = canvas.toDataURL('image/png');
-          splitDataUrls.push({ name: `panel-${String(idx).padStart(2, '0')}.png`, url });
-
-          const card = document.createElement('div');
-          card.className = 'bg-slate-950 border border-slate-800 rounded-lg p-1.5 flex flex-col gap-1.5';
-          card.innerHTML = `
-            <img src="${url}" alt="Panel ${idx}" class="w-full rounded border border-slate-800 object-cover" />
-            <a href="${url}" download="panel-${String(idx).padStart(2, '0')}.png" class="text-center text-[11px] bg-slate-800 hover:bg-slate-700 text-white py-1 rounded">Unduh #${idx}</a>
-          `;
-          results.appendChild(card);
-        }
-      }
-
-      box.classList.remove('hidden');
-      dlAll.classList.remove('hidden');
-      status.textContent = `Berhasil dipecah jadi ${splitDataUrls.length} panel (${cols}×${rows}).`;
-    }
-
-    document.getElementById('runSplitBtn').addEventListener('click', runSplitPanels);
-    document.getElementById('downloadAllPanelsBtn').addEventListener('click', () => {
-      splitDataUrls.forEach((item, i) => {
-        setTimeout(() => {
-          const a = document.createElement('a');
-          a.href = item.url;
-          a.download = item.name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        }, i * 250);
-      });
-    });
-
-    function syncStylePresetByJenis(jenis, preferredValue = '') {
-      const select = document.getElementById('stylePreset');
-      const items = STYLE_PRESETS[jenis === 'kartun' ? 'kartun' : 'produk'];
-      select.innerHTML = items.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
-      if (preferredValue && items.some(o => o.value === preferredValue)) {
-        select.value = preferredValue;
-      } else {
-        select.value = items[0].value;
-      }
-    }
-
+     // Init Sheet Webhook
     const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwX1NSPVD5nTlZYkayMHdClqjTmkSK2ReXPVdUhO98nuJ-FYP8wcyoWtqKNWuDhml_I/exec';
     const savedWebhook = localStorage.getItem(STORAGE_WEBHOOK_KEY) || DEFAULT_SHEET_URL;
     if (!localStorage.getItem(STORAGE_WEBHOOK_KEY) && DEFAULT_SHEET_URL.includes('/exec')) {
@@ -533,89 +295,13 @@
       document.getElementById('sheetStatus').textContent = val ? 'Tersimpan di browser.' : 'Dikosongkan.';
     });
 
+
     const getPin = () => localStorage.getItem('ugc_pin') || '';
     const apiHeaders = () => ({ 'Content-Type': 'application/json', 'x-pin': getPin() });
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
     document.getElementById('pinInput').value = getPin();
 
-    document.getElementById('autoStyleBtn').addEventListener('click', () => {
-      const text = `${document.getElementById('productName').value} ${document.getElementById('productDesc').value}`.toLowerCase();
-      const durEl = document.getElementById('duration');
-
-      if (state.jenis === 'kartun') {
-        let preset = 'Farm SOP 2D Flat';
-        if (text.includes('tungau') || text.includes('hama') || text.includes('cyclamen') || text.includes('lup') || text.includes('qc') || text.includes('sortir')) {
-          preset = 'Farm Investigasi Hama & QC';
-        } else if (text.includes('panen') || text.includes('mika') || text.includes('packing') || text.includes('timbang')) {
-          preset = 'Farm Panen ke Packing';
-        } else if (text.includes('lebah') || text.includes('bunga') || text.includes('maskot')) {
-          preset = 'Farm Edukasi Maskot';
-        }
-        syncStylePresetByJenis('kartun', preset);
-        if (text.includes('sop') || text.includes('panduan') || text.includes('edukasi')) {
-          durEl.value = '75 detik (code anim)';
-        }
-      } else {
-        let preset = 'Fashion OOTD Lookbook';
-        if (text.includes('diskon') || text.includes('flash') || text.includes('sale')) {
-          preset = 'Flash Sale Countdown';
-          durEl.value = '75 detik (code anim)';
-        } else if (text.includes('bundle') || text.includes('paket')) {
-          preset = 'Paket Bundling Hemat';
-          durEl.value = '75 detik (code anim)';
-        } else if (text.includes('bahan') || text.includes('kain') || text.includes('linen')) {
-          preset = 'Zoom Detail Bahan';
-          durEl.value = '75 detik (code anim)';
-        }
-        syncStylePresetByJenis('produk', preset);
-      }
-
-      const btn = document.getElementById('autoStyleBtn');
-      const old = btn.textContent;
-      btn.textContent = 'Style Diterapkan!';
-      setTimeout(() => { btn.textContent = old; }, 1400);
-    });
-
-    function buildSkillRulesText() {
-      return [
-        '---',
-        'name: task-video-prompt-builder',
-        'description: Menghasilkan prompt video animasi >60 detik berbasis kode di Gemini Free dan Claude 9:16 tanpa ketergantungan kredit video.',
-        '---',
-        `Safe Zone 9:16: top ${SAFE_ZONE_916.top}px, bottom ${SAFE_ZONE_916.bottom}px, right ${SAFE_ZONE_916.right}px, left ${SAFE_ZONE_916.left}px.`,
-        'Clean Output: tanpa label scene, timer, FPS, atau kode di dalam frame video.',
-        'Audio: Web Audio API SFX sinkron + naskah VO Bahasa Indonesia per segmen.'
-      ].join('\n');
-    }
-
-    document.getElementById('copySkillBtn').addEventListener('click', (e) => {
-      navigator.clipboard.writeText(buildSkillRulesText());
-      const old = e.target.textContent;
-      e.target.textContent = 'Skill Copied!';
-      setTimeout(() => { e.target.textContent = old; }, 1400);
-    });
-
-    function copyClaude916(btn) {
-      const p = state.lastPayload || {};
-      const preset = document.getElementById('stylePreset').value;
-      const isKartun = state.jenis === 'kartun' || p.ugcType === 'Kartun Farm';
-      const lines = [
-        'SYSTEM PROMPT — 9:16 MOTION GRAPHIC DIRECTOR',
-        `Topik/Produk: ${p.productName || '-'} | Durasi: ${p.duration || '75 detik (code anim)'} | Preset: ${preset}`,
-        `Safe Zone wajib: Top ${SAFE_ZONE_916.top}px, Bottom ${SAFE_ZONE_916.bottom}px, Right ${SAFE_ZONE_916.right}px bebas teks/CTA.`,
-        'Dilarang keras menampilkan label scene, timer, FPS, atau debug overlay di kanvas.'
-      ];
-      if (isKartun) {
-        lines.push(`Konsistensi Kartun Farm: pertahankan karakter (${state.karakter}) & latar greenhouse stroberi dari acuan, tanpa klaim dosis/bahan aktif di luar cerita.`);
-      }
-      lines.push('Outputkan kode animasi berbasis HTML5 Canvas/SVG + Web Audio API SFX + VO Indonesia di panel terpisah.');
-      lines.push('', buildSkillRulesText());
-      navigator.clipboard.writeText(lines.join('\n'));
-      const old = btn.textContent;
-      btn.textContent = 'Copied!';
-      setTimeout(() => { btn.textContent = old; }, 1400);
-    }
-
+    // History toggle & load
     document.getElementById('toggleHistoryBtn').addEventListener('click', () => {
       const sec = document.getElementById('historySection');
       sec.classList.toggle('hidden');
@@ -653,7 +339,8 @@
         list.querySelectorAll('.load-row-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const r = rows[Number(btn.dataset.idx)];
-            let dna = {}, scenes = [];
+            let dna = {};
+            let scenes = [];
             try { dna = JSON.parse(r.json_dna || '{}'); } catch {}
             try { scenes = JSON.parse(r.scenes_json || '[]'); } catch {}
             renderResult({
@@ -680,6 +367,7 @@
       }
     }
 
+    // Chips
     document.querySelectorAll('#providerChips .chip').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#providerChips .chip').forEach(b => b.classList.remove('chip-active'));
@@ -701,9 +389,6 @@
 
     document.querySelectorAll('[data-group="jenis"] .chip').forEach(b => b.addEventListener('click', () => {
       const kartun = b.dataset.val === 'kartun';
-      state.jenis = b.dataset.val;
-      if (kartun) state.ugcType = 'Kartun Farm';
-      syncStylePresetByJenis(state.jenis);
       document.querySelectorAll('.produk-only').forEach(el => el.classList.toggle('hidden', kartun));
       document.getElementById('karakterBox').classList.toggle('hidden', !kartun);
       document.getElementById('nameLabel').textContent = kartun ? 'Tema Video *' : 'Nama Produk *';
@@ -712,6 +397,7 @@
       document.getElementById('productDesc').placeholder = kartun ? 'Contoh: scene 1 daun keriting, scene 2 cek pakai lup, scene 3 lapor ke tim' : 'Paste deskripsi produk...';
     }));
 
+    // Image preview (dikecilkan ke maks 1024 px)
     document.getElementById('productImage').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -755,7 +441,7 @@
 Produk: ${p.productName || ''}. Bentuk, warna, dan detail harus sama persis dengan foto produk terlampir. Orang yang sama di semua kotak.
 ${scenes.map((x, n) => `Kotak ${n + 1}: ${x.visualAction || ''}`).join('\n')}
 Gaya: ${dna}`;
-      if (p.ugcType === 'Kartun Farm' && typeof acuan === 'function') {
+      if (p.ugcType === 'Kartun Farm') {
         const gaya = `Gaya motion graphic kartun 2D: karakter stickman kepala bulat, garis tepi tebal gelap, warna datar, ${acuan(s.visualAction)} Karakter (${p.model}) harus sama persis di semua gambar. Tanpa teks.`;
         const kartun = type === 'video'
           ? `Gerakkan gambar terlampir, video vertikal 9:16, gaya kartun tetap. Gerakan: ${s.visualAction || ''}. Tanpa teks dan tanpa suara orang bicara.`
@@ -782,21 +468,19 @@ Produk tidak berubah bentuk dan warna. Tanpa teks dan tanpa suara orang bicara.`
     }
 
     function buildManualPrompt(p) {
-      return `Bertindaklah sebagai Creative Director video affiliate & motion graphic.
+      return `Bertindaklah sebagai Creative Director video affiliate TikTok/Shopee.
 Analisa produk lalu buatkan:
 1. Jenis produk, Target Market, dan 5 kelebihan/masalah yang diselesaikan.
-2. JSON DNA (aspect_ratio 9:16, safe_zone_px, clean_output_rules, product_lock).
-3. Prompt Gambar AI (grid storyboard ${p.duration}).
-4. Prompt Video / Kode Animasi (>60s pakai HTML5 Canvas + Web Audio API SFX + VO Indonesia, tanpa timer/label/kode di layar).
+2. JSON DNA (aspect_ratio 9:16, product_lock, model_identity, environment, camera, text_overlay_rules).
+3. Prompt Gambar AI (grid storyboard ${p.duration} + teks VO rapi).
+4. Prompt Video Final (siap paste ke Veo/Kling/Hailuo).
+5. Detail Storyboard per scene (Hook, Problem, Introduce Product, Benefit, CTA).
 
 DATA:
 - Produk: ${p.productName}
 - Deskripsi: ${p.productDesc}
-- Durasi: ${p.duration} | Platform: ${p.platform} | Preset: ${p.stylePreset}
-- Model: ${p.model} | BG: ${p.bg} | Vibe: ${p.vibe} | Tipe: ${p.ugcType}
-
-ATURAN SKILL:
-${buildSkillRulesText()}`;
+- Durasi: ${p.duration} | Platform: ${p.platform}
+- Model: ${p.model} | BG: ${p.bg} | Vibe: ${p.vibe} | Tipe: ${p.ugcType}`;
     }
 
     function renderResult(data, payload) {
@@ -819,7 +503,7 @@ ${buildSkillRulesText()}`;
 
       document.getElementById('resScenes').innerHTML = (data.scenes || []).map((s, i) => `
         <div class="p-4 space-y-2">
-          ${payload.chars && typeof panelScene === 'function' ? panelScene(s, payload) : ''}
+          ${payload.chars ? panelScene(s, payload) : ''}
           <span class="inline-block text-[11px] font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full">${esc(s.time || '')} • ${esc(s.label || '')}</span>
           <p class="text-xs text-slate-200"><b class="text-slate-400">VISUAL:</b> ${esc(s.visualAction || '')}</p>
           ${s.onScreenText ? `<p class="text-xs text-amber-300"><b class="text-slate-400">TEKS LAYAR:</b> "${esc(s.onScreenText)}"</p>` : ''}
@@ -833,9 +517,7 @@ ${buildSkillRulesText()}`;
           </div>
         </div>
       `).join('');
-      if (payload.chars && typeof simpanAcuan === 'function') {
-        document.getElementById('resScenes').insertAdjacentHTML('afterbegin', '<button type="button" onclick="simpanAcuan()" class="m-4 text-xs bg-slate-800 px-3 py-2 rounded-lg">Simpan gambar karakter (lampirkan ke AI)</button>');
-      }
+      if (payload.chars) document.getElementById('resScenes').insertAdjacentHTML('afterbegin', '<button type="button" onclick="simpanAcuan()" class="m-4 text-xs bg-slate-800 px-3 py-2 rounded-lg">Simpan gambar karakter (lampirkan ke AI)</button>');
 
       document.getElementById('resultSection').classList.remove('hidden');
       document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
@@ -846,7 +528,6 @@ ${buildSkillRulesText()}`;
       const productDesc = document.getElementById('productDesc').value.trim();
       const duration = document.getElementById('duration').value;
       const platform = document.getElementById('platform').value;
-      const stylePreset = document.getElementById('stylePreset').value;
       const manualMode = document.getElementById('manualMode').checked;
       const errorBox = document.getElementById('errorBox');
       errorBox.classList.add('hidden');
@@ -857,20 +538,17 @@ ${buildSkillRulesText()}`;
         return;
       }
 
-      const isCodeAnim = duration.includes('code anim');
       const payload = {
-        mode: isCodeAnim ? 'code_anim' : 'generate',
+        mode: 'generate',
         provider: state.provider,
         productName,
         productDesc,
         duration,
         platform,
-        stylePreset,
-        safeZone: SAFE_ZONE_916,
         model: state.model,
         bg: state.bg,
         vibe: state.vibe,
-        ugcType: state.jenis === 'kartun' ? 'Kartun Farm' : state.ugcType,
+        ugcType: state.ugcType,
         imageBase64: state.imageBase64,
         imageMime: state.imageMime
       };
@@ -888,8 +566,8 @@ ${buildSkillRulesText()}`;
 
       if (manualMode && state.jenis === 'kartun') {
         const scenes = sceneManual(payload);
-        const prompt = `Buat video motion graphic kartun edukasi kebun stroberi, ${duration}, 9:16, preset ${stylePreset}.\nTema: ${productName}\nKarakter: ${payload.model}\nLatar: ${payload.bg}\n${scenes.map((s, n) => `Scene ${n + 1}: ${s.visualAction}`).join('\n')}\nVoice over bahasa Indonesia santai.\n\n${buildSkillRulesText()}`;
-        renderResult({ analysis: { productType: productName, targetMarket: 'Mode Manual', painPoints: [] }, imageStoryboardPrompt: `Gunakan karakter pada gambar terlampir, jangan diubah. Grid storyboard kartun 2D, tiap kotak 9:16.\n${scenes.map((s, n) => `Kotak ${n + 1}: ${s.visualAction}`).join('\n')}`, finalVideoPrompt: prompt, imageDnaJson: { aspect_ratio: '9:16', safe_zone_px: SAFE_ZONE_916, characters: payload.model }, scenes }, payload);
+        const prompt = `Buat video motion graphic kartun edukasi kebun stroberi, ${duration}, 9:16.\nTema: ${productName}\nKarakter: ${payload.model}\nLatar: ${payload.bg}\n${scenes.map((s, n) => `Scene ${n + 1}: ${s.visualAction}`).join('\n')}\nVoice over bahasa Indonesia santai.`;
+        renderResult({ analysis: { productType: productName, targetMarket: 'Mode Manual', painPoints: [] }, imageStoryboardPrompt: `Gunakan karakter pada gambar terlampir, jangan diubah. Grid storyboard kartun 2D, tiap kotak 9:16.\n${scenes.map((s, n) => `Kotak ${n + 1}: ${s.visualAction}`).join('\n')}`, finalVideoPrompt: prompt, imageDnaJson: { aspect_ratio: '9:16', characters: payload.model }, scenes }, payload);
         return;
       }
 
@@ -898,8 +576,8 @@ ${buildSkillRulesText()}`;
         renderResult({
           analysis: { productType: productName, targetMarket: 'Mode Manual (Tanpa API Key)', painPoints: ['Copy prompt di kanan ke AI web gratis.'] },
           imageStoryboardPrompt: promptText,
-          finalVideoPrompt: `Buat 1 file HTML/JS animasi ${platform} durasi ${duration} untuk "${productName}", preset ${stylePreset}, Safe Zone 9:16 (top 180, bottom 320, right 140), Web Audio SFX + VO bahasa Indonesia, tanpa timer/label/kode di layar.\n\n${buildSkillRulesText()}`,
-          imageDnaJson: { aspect_ratio: '9:16', safe_zone_px: SAFE_ZONE_916, product_lock: { name: productName }, environment: { setting: state.bg } },
+          finalVideoPrompt: `Buat video iklan ${platform} durasi ${duration} untuk "${productName}", model ${state.model}, BG ${state.bg}, vibe ${state.vibe}, VO bahasa Indonesia.`,
+          imageDnaJson: { aspect_ratio: '9:16', product_lock: { name: productName }, environment: { setting: state.bg } },
           scenes: []
         }, payload);
         return;
@@ -1047,18 +725,18 @@ ${buildSkillRulesText()}`;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    syncStylePresetByJenis(state.jenis);
-
     try {
       const last = JSON.parse(localStorage.getItem('ugc_last'));
       if (last) addEventListener('DOMContentLoaded', () => renderResult(last.data, last.payload));
     } catch {}
 
+    // Auto update: versi di version.json beda -> buang cache lalu muat ulang
     async function checkVersion() {
       try {
         const { version } = await (await fetch('/version.json', { cache: 'no-store' })).json();
         const old = localStorage.getItem('ugc_version');
         if (old === version) return;
+        // jangan reload saat form sedang diisi
         if (old && (document.getElementById('productName').value || document.getElementById('productDesc').value)) return;
         if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k)));
         const reg = await navigator.serviceWorker?.getRegistration();
