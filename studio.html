@@ -763,5 +763,24 @@ renderSkills();
 updateSummaryBadges();
 renderHist();
 </script>
+<script>
+// Tanpa API key sendiri: model dan URL diurus server, jadi disembunyikan
+(() => {
+  const key = $('apiKey'), prov = $('provider');
+  const atur = () => ['model', 'baseUrl'].forEach(id => {
+    const sembunyi = !key.value.trim() && ['gemini', 'openrouter', 'offline'].includes(prov.value);
+    // sembunyikan kolom dan labelnya saja, bukan seluruh panel
+    [$(id), document.querySelector(`label[for="${id}"]`)].forEach(el => { if (el) el.style.display = sembunyi ? 'none' : ''; });
+  });
+  if (prov.value === 'offline' && !key.value && localStorage.getItem('ugc_pin') && !localStorage.getItem('ugc_studio_awal')) {
+    localStorage.setItem('ugc_studio_awal', '1');
+    prov.value = 'gemini';
+    prov.dispatchEvent(new Event('change'));
+  }
+  key.addEventListener('input', atur);
+  prov.addEventListener('change', atur);
+  atur();
+})();
+</script>
 </body>
 </html>
