@@ -325,7 +325,7 @@
       vibe: 'Premium, elegan, estetik',
       ugcType: 'Unboxing & First Impression',
       jenis: 'produk',
-      karakter: 'Grower GH: topi caping, celemek hijau, memegang daun',
+      karakter: '',
       imageBase64: null,
       imageMime: null,
       lastResult: null,
@@ -496,7 +496,7 @@ Produk: ${p.productName || ''}. Bentuk, warna, dan detail harus sama persis deng
 ${scenes.map((x, n) => `Kotak ${n + 1}: ${x.visualAction || ''}`).join('\n')}
 Gaya: ${dna}`;
       if (p.ugcType === 'Kartun Farm') {
-        const gaya = `Gaya motion graphic kartun 2D: karakter stickman kepala bulat, garis tepi tebal gelap, warna datar, ${acuan(s.visualAction)} Karakter (${p.model}) harus sama persis di semua gambar. Tanpa teks.`;
+        const gaya = `Gaya: ${GAYA}. ${acuan(s.visualAction)} Karakter (${p.model}) harus sama persis di semua gambar. Tanpa teks.`;
         const kartun = type === 'video'
           ? `Gerakkan gambar terlampir, video vertikal 9:16, gaya kartun tetap. Gerakan: ${s.visualAction || ''}. Tanpa teks dan tanpa suara orang bicara.`
           : type === 'foto'
@@ -609,6 +609,7 @@ DATA:
       if (state.jenis === 'kartun') {
         Object.assign(payload, {
           chars: [...dipilih],
+          castList: dipilih.map(id => `${id}=${KARAKTER.find(k => k.id === id).nama}`).join(', '),
           model: state.karakter,
           bg: bacaAcuan().latar,
           vibe: 'Ceria, edukatif',
@@ -803,6 +804,7 @@ DATA:
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   </script>
   <script src="karakter.js"></script>
+  <script src="generator.js"></script>
   <script src="susun.js"></script>
   <script src="tes.js"></script>
   <script>

@@ -197,7 +197,7 @@
         <details>
           <summary>Upload File / Foto / Video (opsional)</summary>
           <div style="margin-top:8px;">
-            <input id="mediaInput" type="file" multiple accept=".txt,.md,.srt,.vtt,image/*,video/*">
+            <input id="mediaInput" type="file" multiple accept=".docx,.txt,.md,.srt,.vtt,image/*,video/*">
             <div id="mediaList" class="media-list"></div>
           </div>
         </details>
@@ -481,9 +481,15 @@ $('mediaInput').addEventListener('change', async (e) => {
     const kb = Math.round(f.size / 1024);
     attachedMeta.push(`${f.name} (${f.type || 'file'}, ${kb} KB)`);
     const chip = document.createElement('div'); chip.className = 'media-chip';
-    if (/\.(txt|md|srt|vtt)$/i.test(f.name) || f.type.startsWith('text/')) {
+    if (/\.docx$/i.test(f.name)) {
+      try {
+        const html = await bacaDocx(f);
+        $('context').value = ($('context').value ? $('context').value + '\n\n' : '') + `[File: ${f.name}]\n${html}`;
+        chip.textContent = `📄 ${f.name} (${kb} KB) -> Konteks`;
+      } catch { chip.textContent = `❌ ${f.name} gagal dibaca`; }
+    } else if (/\.(txt|md|srt|vtt)$/i.test(f.name) || f.type.startsWith('text/')) {
       const txt = await f.text();
-      $('context').value = ($('context').value ? $('context').value + '\n\n' : '') + `[File: ${f.name}]\n${txt.slice(0, 25000)}`;
+      $('context').value = ($('context').value ? $('context').value + '\n\n' : '') + `[File: ${f.name}]\n${txt}`;
       chip.textContent = `📄 ${f.name} (${kb} KB) -> Konteks`;
     } else if (f.type.startsWith('image/')) {
       const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
@@ -731,10 +737,55 @@ function renderHist() {
 $('histSearch').addEventListener('input', renderHist);
 $('copyBtn').addEventListener('click', async () => { await navigator.clipboard.writeText(lastOutput); toast('Disalin.'); });
 $('docBtn').addEventListener('click', () => {
-  const esc = lastOutput.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-  const blob = new Blob([`<html><meta charset="utf-8"><body style="font-family:Calibri,sans-serif;font-size:11pt;">${esc}</body></html>`], { type: 'application/msword' });
+  const css = 'body{font-family:Calibri,sans-serif;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4pt 6pt;vertical-align:top}';
+  const blob = new Blob([`<html><head><meta charset="utf-8"><style>${css}</style></head><body>${keWord(lastOutput)}</body></html>`], { type: 'application/msword' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `output-${new Date().toISOString().slice(0,10)}.doc`; a.click();
 });
+
+// Markdown sederhana -> HTML untuk Word: judul, tebal, daftar, tabel
+function keWord(md) {
+  const t = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const baris = md.split('\n'), out = [];
+  const sel = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  for (let i = 0; i < baris.length; i++) {
+    const r = baris[i];
+    if (/^\s*\|/.test(r)) {
+      const rows = [];
+      while (i < baris.length && /^\s*\|/.test(baris[i])) rows.push(baris[i++]);
+      i--;
+      const isi = rows.filter(x => !/^[\s|:-]+$/.test(x));
+      out.push('<table>' + isi.map((x, n) => '<tr>' + sel(x).map(c => n ? `<td>${t(c)}</td>` : `<th>${t(c)}</th>`).join('') + '</tr>').join('') + '</table>');
+    } else if (/^#{1,4}\s/.test(r)) {
+      const n = r.match(/^#+/)[0].length;
+      out.push(`<h${n}>${t(r.replace(/^#+\s*/, ''))}</h${n}>`);
+    } else if (/^\s*[-*]\s/.test(r)) out.push(`<p style="margin-left:18pt">&bull; ${t(r.replace(/^\s*[-*]\s/, ''))}</p>`);
+    else out.push(r.trim() ? `<p>${t(r)}</p>` : '');
+  }
+  return out.join('');
+}
+
+// Baca .docx (teks + struktur tabel), gambar dibuang
+async function bacaDocx(file) {
+  if (!window.mammoth) await new Promise((ok, gagal) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+    sc.onload = ok; sc.onerror = gagal; document.head.appendChild(sc);
+  });
+  const r = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+  return r.value.replace(/<img[^>]*>/g, '');
+}
+
+// Template Word terpisah dari konteks supaya AI mengikuti susunannya
+$('format').closest('.row2').insertAdjacentHTML('afterend', '<label for="tplFile">Template Word (.docx)</label><input id="tplFile" type="file" accept=".docx"><div id="tplInfo" class="sub"></div>');
+$('tplFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const html = await bacaDocx(f);
+    $('format').value = `Ikuti PERSIS struktur template Word berikut: judul, urutan bagian, label, dan kolom tabel. Jangan menambah atau menghapus bagian. Isi dari konteks; yang tidak ada tulis [TBD]. Jawab dalam Markdown (tabel memakai |). TEMPLATE: ${html}`;
+    $('tplInfo').textContent = `Template "${f.name}" terbaca.`;
+  } catch { $('tplInfo').textContent = 'Template gagal dibaca. Pastikan file .docx dan internet aktif.'; }
+});
+
 $('pptxBtn').addEventListener('click', () => exportToPptx(lastOutput));
 $('exportBtn').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify({ history: loadJSON(HIST_KEY, []), skills: loadJSON(SKILLS_KEY, []) }, null, 2)], { type: 'application/json' });
