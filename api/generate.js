@@ -11,6 +11,23 @@ export default async function handler(req, res) {
     return res.status(200).json({ pong: true, gemini: !!process.env.GEMINI_API_KEY });
   }
 
+  // Suara narasi (Gemini TTS)
+  if (req.body?.mode === 'tts') {
+    try {
+      let r, d;
+      for (const m of ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts']) {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${process.env.GEMINI_API_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: String(req.body.text || '').slice(0, 1500) }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } } }) });
+        d = await r.json();
+        if (r.ok) break;
+      }
+      const a = d.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
+      if (!a) throw new Error(d.error?.message || 'Suara tidak dihasilkan.');
+      return res.status(200).json({ audio: a.data, mime: a.mimeType });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  }
+
   // AI Studio: chat bebas memakai key yang sama
   if (req.body?.mode === 'chat') {
     try {

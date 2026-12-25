@@ -16,6 +16,7 @@
       <label class="block">2. Upload hasil dari Gemini (latar putih)<input id="gFile" type="file" accept="image/*" class="block w-full pt-1"></label>
       <div id="gPreview" class="hidden bg-sky-100 rounded-lg p-2"><img id="gImg" alt="Pratinjau karakter" class="h-48 mx-auto"></div>
       <button type="button" id="gSimpan" class="hidden bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg">3. Oke, simpan karakter</button>
+      <button type="button" id="gDrive" class="bg-slate-800 px-3 py-2 rounded-lg">Salin semua karakter ke Drive</button>
       <p id="gInfo" role="status"></p>
       <ul id="gDaftar" class="space-y-1"></ul>
     </div></details>`);
@@ -70,6 +71,25 @@
     for (const k of belum) await kirim({ action: 'karakterSimpan', karakter: k });
     pasang([...awan, ...belum.map(k => ({ ...k, belum: false }))]);
   }
+
+  // ---- salinan gambar di Google Drive ----
+  async function keDrive(daftar) {
+    const cek = await (await fetch(`${url()}?type=video&pin=${encodeURIComponent(getPin())}`)).json();
+    if (!cek.ok || !cek.gambar) throw new Error(cek.error || 'Code.gs belum diperbarui');
+    for (const [i, k] of daftar.entries()) {
+      info(`Menyimpan ke Drive ${i + 1}/${daftar.length}...`);
+      const [, tipe, data] = /^data:(image\/\w+);base64,(.+)$/.exec(k.img);
+      const nama = `${k.nama.replace(/[^\w ]+/g, '')}.${tipe.split('/')[1]}`;
+      const r = await (await fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'gambarSimpan', pin: getPin(), nama, tipe, data }) })).json();
+      if (!r.ok) throw new Error(r.error || 'ditolak');
+    }
+  }
+  $('gDrive').onclick = async () => {
+    const btn = $('gDrive'); btn.disabled = true;
+    try { await keDrive(KARAKTER); info(`${KARAKTER.length} gambar tersimpan di folder "Karakter Storyboard".`); }
+    catch (e) { info(`Belum masuk Drive: ${e.message}. Cek Setelan, lalu coba lagi.`); }
+    btn.disabled = false;
+  };
 
   // ---- olah gambar: buang latar putih, potong pas, kecilkan ----
   async function olah(file) {
@@ -133,6 +153,7 @@
       const terkirim = await kirim({ action: 'karakterSimpan', karakter: k });
       pasang([...lokal(), { ...k, belum: !terkirim }]);
       info(terkirim ? 'Tersimpan di Google Sheet.' : 'Tersimpan di perangkat ini saja. Perbarui Code.gs supaya masuk Sheet.');
+      if (terkirim) await keDrive([k]).then(() => info('Tersimpan di Google Sheet dan Drive.'), () => info('Masuk Sheet, tapi belum masuk Drive.'));
       btn.classList.add('hidden'); $('gPreview').classList.add('hidden');
       gambar = null; ['gNama', 'gDesain', 'gFile'].forEach(i => $(i).value = '');
     } catch { info('Penyimpanan penuh. Hapus karakter lama.'); }
